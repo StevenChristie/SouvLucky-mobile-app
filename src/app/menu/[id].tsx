@@ -3,7 +3,6 @@ import { router, useLocalSearchParams } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
 
-import { GreekKey } from "@/components/brand/Decor";
 import { goBack } from "@/lib/navigation";
 import { FavouriteButton } from "@/components/menu/FavouriteButton";
 import { MenuThumb } from "@/components/menu/MenuItemRow";
@@ -51,7 +50,6 @@ export default function MenuItemScreen() {
       </Animated.View>
 
       <Animated.View entering={FadeInDown.duration(400).delay(220)} style={styles.stampHint}>
-        <GreekKey opacity={0.6} />
         <View style={styles.stampRow}>
           <Ionicons name="eye" size={20} color={colors.aegean} />
           <Text style={[type.body, { flex: 1 }]}>Order in store and show your rewards card to collect an evil eye.</Text>

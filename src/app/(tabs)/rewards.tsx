@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/Button";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { useTabBarSpace } from "@/lib/layout";
 import { STAMPS_PER_CARD, useSession, type Reward } from "@/lib/session";
-import { colors, fonts, radius, shadow, space, type } from "@/theme";
+import { colors, radius, shadow, space, type } from "@/theme";
 
 const STEPS: [keyof typeof Ionicons.glyphMap, string, string][] = [
   ["restaurant-outline", "Order in store", "Visit either SouvLucky branch and order anything."],
@@ -40,8 +40,7 @@ export default function RewardsScreen() {
     <View style={styles.root}>
       <ScrollView contentContainerStyle={{ paddingTop: insets.top + space.md, paddingBottom: bottomSpace }} showsVerticalScrollIndicator={false}>
         <View style={styles.pad}>
-          <Text style={type.overline}>The Evil Eye Club</Text>
-          <Text style={[type.hero, { marginTop: 2 }]}>Rewards</Text>
+          <Text style={type.hero}>Rewards</Text>
         </View>
 
         <Animated.View entering={FadeInDown.duration(500)} style={[styles.pad, { marginTop: space.xl }]}>
@@ -64,12 +63,7 @@ export default function RewardsScreen() {
           <Animated.View key={reward.id} entering={FadeInDown.duration(500).delay(120 + i * 80)} style={[styles.pad, { marginTop: i === 0 ? space.xl : space.md }]}>
             <PressableScale style={[styles.ticket, shadow.soft]} onPress={() => router.push("/redeem")}>
               <View style={styles.ticketLeft}>
-                <Ionicons name={reward.kind === "birthday" ? "gift" : "star"} size={26} color={colors.white} />
-              </View>
-              <View style={styles.perforation}>
-                {Array.from({ length: 7 }, (_, i) => (
-                  <View key={i} style={styles.hole} />
-                ))}
+                <Ionicons name={reward.kind === "birthday" ? "gift-outline" : "star-outline"} size={22} color={colors.gold} />
               </View>
               <View style={styles.ticketBody}>
                 <Text style={styles.ticketOverline}>{TICKET_LABEL[reward.kind]}</Text>
@@ -85,7 +79,7 @@ export default function RewardsScreen() {
         ))}
 
         <View style={[styles.pad, { marginTop: space.xxl }]}>
-          <SectionTitle overline="Simple as ena, dio, tria" title="How it works" />
+          <SectionTitle title="How it works" />
           <View style={{ gap: space.md }}>
             {STEPS.map(([icon, title, body], i) => (
               <Animated.View key={title} entering={FadeInDown.duration(400).delay(200 + i * 80)} style={styles.step}>
@@ -105,7 +99,7 @@ export default function RewardsScreen() {
           <View style={[styles.pad, styles.stat]}>
             <Ionicons name="trophy" size={18} color={colors.gold} />
             <Text style={type.body}>
-              {cardsCompleted} {cardsCompleted === 1 ? "card" : "cards"} completed — efcharistó!
+              {cardsCompleted} {cardsCompleted === 1 ? "card" : "cards"} completed
             </Text>
           </View>
         )}
@@ -119,14 +113,12 @@ export default function RewardsScreen() {
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.cream },
   pad: { paddingHorizontal: space.xl },
-  ticket: { flexDirection: "row", alignItems: "center", backgroundColor: colors.parchment, borderRadius: radius.md, overflow: "hidden" },
-  ticketLeft: { width: 72, alignSelf: "stretch", backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
-  perforation: { width: 10, alignSelf: "stretch", justifyContent: "space-evenly", alignItems: "center", marginLeft: -5 },
-  hole: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.cream },
+  ticket: { flexDirection: "row", alignItems: "center", backgroundColor: colors.parchment, borderRadius: radius.md, paddingLeft: space.lg },
+  ticketLeft: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.goldSoft, alignItems: "center", justifyContent: "center" },
   ticketBody: { flex: 1, paddingVertical: space.lg, paddingHorizontal: space.md },
-  ticketOverline: { ...type.overline, color: "#8A6A2A" },
-  ticketTitle: { fontFamily: fonts.display, fontSize: 22, color: colors.ink, marginVertical: 2 },
-  step: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.parchment },
+  ticketOverline: { ...type.overline, fontSize: 12 },
+  ticketTitle: { fontSize: 17, fontWeight: "600", color: colors.ink, marginVertical: 2 },
+  step: { flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.sm },
   stepIcon: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.skySoft, alignItems: "center", justifyContent: "center" },
   stat: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: space.xl, justifyContent: "center" },
 });

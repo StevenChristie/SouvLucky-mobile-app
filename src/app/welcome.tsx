@@ -116,7 +116,7 @@ export default function WelcomeScreen() {
           <Animated.View key={mode} entering={FadeIn.duration(300)}>
             <Text style={[type.title, styles.center, { marginTop: space.lg }]}>{joining ? "Join the family" : "Welcome back"}</Text>
             <Text style={[type.body, styles.center, { marginTop: space.xs }]}>
-              {joining ? "Register today and your first gyro is on us 🌯" : "Sign in with your email and password."}
+              {joining ? "Register today and your first gyro is on us." : "Sign in with your email and password."}
             </Text>
           </Animated.View>
 

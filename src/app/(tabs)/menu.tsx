@@ -5,7 +5,6 @@ import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeSc
 import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GreekKey } from "@/components/brand/Decor";
 import { MenuItemRow } from "@/components/menu/MenuItemRow";
 import { MENU } from "@/data/menu";
 import { haptic } from "@/lib/haptics";
@@ -81,8 +80,7 @@ export default function MenuScreen() {
       >
         {/* 0 — title + search */}
         <View style={styles.top}>
-          <Text style={type.overline}>SouvLucky Greek Kitchen</Text>
-          <Text style={[type.hero, { marginTop: 2 }]}>The Menu</Text>
+          <Text style={type.hero}>Menu</Text>
           <View style={styles.search}>
             <Ionicons name="search" size={18} color={colors.muted} />
             <TextInput
@@ -133,12 +131,7 @@ export default function MenuScreen() {
             style={styles.section}
             onLayout={(e) => (sectionY.current[c.id] = e.nativeEvent.layout.y)}
           >
-            <View style={styles.sectionHeader}>
-              <Ionicons name={c.icon as keyof typeof Ionicons.glyphMap} size={18} color={colors.aegean} />
-              <Text style={type.heading}>{c.title}</Text>
-              <View style={styles.rule} />
-              <Text style={type.caption}>{c.items.length}</Text>
-            </View>
+            <Text style={[type.heading, styles.sectionHeader]}>{c.title}</Text>
             {c.items.map((item) => (
               <MenuItemRow key={item.id} item={item} />
             ))}
@@ -155,7 +148,6 @@ export default function MenuScreen() {
           </View>
         )}
 
-        {sections.length > 0 && <GreekKey opacity={0.5} style={{ marginTop: space.lg, paddingHorizontal: space.xl }} />}
       </ScrollView>
     </View>
   );
@@ -218,8 +210,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.parchment,
   },
   chipText: { fontSize: 13, fontWeight: "700", color: colors.aegean },
-  section: { paddingHorizontal: space.xl, paddingTop: space.xl },
-  sectionHeader: { flexDirection: "row", alignItems: "center", gap: space.sm, marginBottom: space.md },
-  rule: { flex: 1, height: 1, backgroundColor: colors.line, marginHorizontal: space.xs },
+  section: { paddingHorizontal: space.xl, paddingTop: space.xxl },
+  sectionHeader: { marginBottom: space.xs },
   empty: { alignItems: "center", paddingHorizontal: space.xxl, paddingTop: space.xxl },
 });

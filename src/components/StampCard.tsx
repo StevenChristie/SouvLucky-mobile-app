@@ -3,10 +3,9 @@ import { useRef } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { EvilEye, type EvilEyeHandle } from "@/components/brand/EvilEye";
-import { GreekKey } from "@/components/brand/Decor";
 import { haptic } from "@/lib/haptics";
 import { STAMPS_PER_CARD } from "@/lib/session";
-import { colors, fonts, radius, shadow, space } from "@/theme";
+import { colors, radius, shadow, space } from "@/theme";
 
 const EYE = 46;
 
@@ -17,7 +16,6 @@ export function StampCard({ stamps, memberName }: { stamps: number; memberName: 
   return (
     <View style={[styles.card, shadow.soft]}>
       <View style={styles.innerFrame}>
-        <GreekKey style={{ marginBottom: space.md }} />
 
         <View style={styles.headerRow}>
           <View>
@@ -73,7 +71,7 @@ export function StampCard({ stamps, memberName }: { stamps: number; memberName: 
         <Text style={styles.footnote}>
           {stamps >= STAMPS_PER_CARD
             ? "Card complete — your free gyro is waiting!"
-            : `${STAMPS_PER_CARD - stamps} more ${STAMPS_PER_CARD - stamps === 1 ? "eye" : "eyes"} to a free gyro · tap an eye`}
+            : `${STAMPS_PER_CARD - stamps} more to a free gyro`}
         </Text>
       </View>
     </View>
@@ -84,21 +82,15 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: colors.parchment,
     borderRadius: radius.lg,
-    padding: 6,
-    borderWidth: 1.5,
-    borderColor: colors.aegean,
   },
   innerFrame: {
-    borderRadius: radius.lg - 5,
-    borderWidth: 1,
-    borderColor: colors.line,
     padding: space.lg,
   },
   headerRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", marginBottom: space.lg },
-  cardTitle: { fontFamily: fonts.display, fontSize: 24, color: colors.ink },
+  cardTitle: { fontSize: 19, fontWeight: "600", color: colors.ink },
   cardSub: { fontSize: 13, color: colors.muted, marginTop: 2 },
   countPill: { backgroundColor: colors.skySoft, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
-  countText: { color: colors.aegean, fontWeight: "800", fontSize: 14 },
+  countText: { color: colors.aegean, fontWeight: "600", fontSize: 14 },
   grid: { flexDirection: "row", flexWrap: "wrap", rowGap: space.lg },
   spot: { width: "20%", alignItems: "center", justifyContent: "center", height: EYE + 4 },
   empty: {

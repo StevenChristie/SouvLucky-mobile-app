@@ -48,7 +48,6 @@ export default function LocationsScreen() {
 
       <LinearGradient colors={[colors.cream, "rgba(243,237,225,0)"]} style={[styles.topFade, { height: insets.top + 90 }]} pointerEvents="none" />
       <View style={[styles.title, { top: insets.top + space.md }]} pointerEvents="none">
-        <Text style={type.overline}>Two homes in Joburg</Text>
         <Text style={type.title}>Visit us</Text>
       </View>
 

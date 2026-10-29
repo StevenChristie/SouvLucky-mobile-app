@@ -2,7 +2,6 @@ import { useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GreekKey } from "@/components/brand/Decor";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Form";
 import { haptic } from "@/lib/haptics";
@@ -68,8 +67,7 @@ export default function TermsScreen() {
   return (
     <View style={styles.root}>
       <ScrollView contentContainerStyle={[styles.content, { paddingTop: insets.top + space.xl }]}>
-        <GreekKey opacity={0.8} />
-        <Text style={[type.title, { marginTop: space.lg }]}>Terms of Use</Text>
+        <Text style={type.title}>Terms of Use</Text>
         <Text style={[type.caption, { marginTop: 4 }]}>Version {TERMS_VERSION}</Text>
 
         <View style={{ marginTop: space.xl, gap: space.xl }}>

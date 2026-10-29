@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming, ZoomIn } from "react-native-reanimated";
 
-import { GreekKey } from "@/components/brand/Decor";
 import { goBack } from "@/lib/navigation";
 import { QrCode } from "@/components/QrCode";
 import { Button } from "@/components/ui/Button";
@@ -58,7 +57,7 @@ export default function MemberPassScreen() {
       });
     } else if (usedReward) {
       haptic.success();
-      setCelebration({ title: "Enjoy!", body: "Your reward has been redeemed. Kali orexi!" });
+      setCelebration({ title: "Enjoy!", body: "Your reward has been redeemed. Enjoy your meal." });
     }
     prev.current = { stamps, rewardIds: rewards.map((r) => r.id) };
   }, [stamps, rewards]);
@@ -87,8 +86,7 @@ export default function MemberPassScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.root}>
-      <GreekKey opacity={0.8} />
-      <Text style={[type.title, styles.textCenter, { marginTop: space.lg }]}>Your member pass</Text>
+      <Text style={[type.title, styles.textCenter]}>Your member pass</Text>
       <Text style={[type.body, styles.textCenter, { marginTop: space.xs }]}>
         Show this to a staff member when you pay — they&apos;ll scan it to add your stamp or redeem a reward.
       </Text>

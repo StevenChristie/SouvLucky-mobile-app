@@ -4,7 +4,6 @@ import { useState } from "react";
 import { Alert, Linking, Platform, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
 
 import { Avatar } from "@/components/Avatar";
-import { GreekKey } from "@/components/brand/Decor";
 import { Button } from "@/components/ui/Button";
 import { BirthdayField, formatBirthday, parseBirthday } from "@/components/ui/Form";
 import { SOCIALS } from "@/data/socials";
@@ -74,7 +73,7 @@ export default function AccountScreen() {
         </View>
       </View>
 
-      <GreekKey opacity={0.5} style={{ marginVertical: space.lg }} />
+      <View style={{ height: space.xl }} />
 
       {/* Birthday — can be set once, so the reward can't be claimed repeatedly. */}
       <Text style={type.overline}>Birthday</Text>
@@ -82,7 +81,7 @@ export default function AccountScreen() {
         <View style={styles.row}>
           <Ionicons name="gift-outline" size={20} color={colors.aegean} />
           <Text style={[type.label, { flex: 1 }]}>{formatBirthday(member.birthday)}</Text>
-          <Text style={type.caption}>Free baklava on your birthday 🎂</Text>
+          <Text style={type.caption}>Free baklava on your birthday</Text>
         </View>
       ) : (
         <View style={{ gap: space.sm, marginTop: space.sm }}>

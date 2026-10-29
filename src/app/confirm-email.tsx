@@ -5,7 +5,6 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { GreekKey, Waves } from "@/components/brand/Decor";
 import { Button } from "@/components/ui/Button";
 import { haptic } from "@/lib/haptics";
 import { clearPendingSignIn, getPendingSignIn } from "@/lib/pendingSignIn";
@@ -112,11 +111,7 @@ export default function ConfirmEmailScreen() {
         </Pressable>
       </Animated.View>
 
-      <View style={{ marginTop: "auto" }}>
-        <GreekKey opacity={0.4} style={{ paddingHorizontal: space.xl, marginBottom: space.lg }} />
-        <Waves />
-        <View style={{ height: insets.bottom, backgroundColor: colors.aegean }} />
-      </View>
+      <View style={{ height: insets.bottom + space.xl }} />
     </ScrollView>
   );
 }

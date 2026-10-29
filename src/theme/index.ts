@@ -18,7 +18,7 @@ export const colors = {
   terracotta: "#D46B45",
   danger: "#C4493D",
   white: "#FFFFFF",
-  line: "rgba(64, 87, 155, 0.16)",
+  line: "rgba(29, 42, 87, 0.1)",
   scrim: "rgba(18, 26, 56, 0.45)",
 } as const;
 
@@ -31,29 +31,30 @@ export const fonts = {
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 export const radius = { sm: 10, md: 16, lg: 24, xl: 32, pill: 999 } as const;
 
+/** The Didot display face is kept for page titles only; everything else uses the system font. */
 export const type = {
-  hero: { fontFamily: fonts.display, fontSize: 38, lineHeight: 44, color: colors.ink },
-  title: { fontFamily: fonts.display, fontSize: 30, lineHeight: 36, color: colors.ink },
-  heading: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: colors.ink },
+  hero: { fontFamily: fonts.display, fontSize: 36, lineHeight: 42, color: colors.ink },
+  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, color: colors.ink },
+  heading: { fontSize: 19, lineHeight: 24, fontWeight: "600", letterSpacing: -0.2, color: colors.ink },
   body: { fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  label: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  caption: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  overline: { fontSize: 11, fontWeight: "700", letterSpacing: 1.6, color: colors.aegean, textTransform: "uppercase" },
+  label: { fontSize: 15, fontWeight: "600", color: colors.ink },
+  caption: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  /** A quiet label above a group of settings or a value. */
+  overline: { fontSize: 13, fontWeight: "500", color: colors.muted },
 } satisfies Record<string, TextStyle>;
 
 export const shadow = {
+  /** Cards sitting on the page: a hairline border rather than a drop shadow. */
   soft: {
-    shadowColor: colors.ink,
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
+    borderWidth: 1,
+    borderColor: colors.line,
   },
+  /** Elements floating above content (tab bar, map cards, pop-ups). */
   lifted: {
     shadowColor: colors.ink,
-    shadowOpacity: 0.18,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 8,
+    shadowOpacity: 0.1,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 5,
   },
 } satisfies Record<string, ViewStyle>;
