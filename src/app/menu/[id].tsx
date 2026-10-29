@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
 
 import { GreekKey } from "@/components/brand/Decor";
+import { goBack } from "@/lib/navigation";
 import { FavouriteButton } from "@/components/menu/FavouriteButton";
 import { MenuThumb } from "@/components/menu/MenuItemRow";
 import { Button } from "@/components/ui/Button";
@@ -18,7 +19,7 @@ export default function MenuItemScreen() {
     return (
       <View style={styles.missing}>
         <Text style={type.heading}>Dish not found</Text>
-        <Button label="Back to menu" variant="secondary" onPress={() => router.back()} style={{ marginTop: space.lg }} />
+        <Button label="Back to menu" variant="secondary" onPress={() => goBack("/menu")} style={{ marginTop: space.lg }} />
       </View>
     );
   }

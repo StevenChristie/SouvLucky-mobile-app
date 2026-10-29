@@ -1,7 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
@@ -10,6 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Button } from "@/components/ui/Button";
 import { BRANCHES } from "@/data/locations";
 import { haptic } from "@/lib/haptics";
+import { goBack } from "@/lib/navigation";
 import { STAMPS_PER_CARD } from "@/lib/session";
 import { friendlyError, supabase } from "@/lib/supabase";
 import { colors, fonts, radius, space, type } from "@/theme";
@@ -96,7 +96,7 @@ export default function StaffScannerScreen() {
             <Button key={b.id} label={b.name} icon="storefront" variant="secondary" onPress={() => chooseBranch(b.id)} />
           ))}
         </View>
-        <Button label="Close" variant="ghost" onPress={() => router.back()} style={{ marginTop: space.lg }} />
+        <Button label="Close" variant="ghost" onPress={() => goBack("/rewards")} style={{ marginTop: space.lg }} />
       </View>
     );
   }
@@ -109,7 +109,7 @@ export default function StaffScannerScreen() {
         <Text style={[type.heading, { marginTop: space.md, textAlign: "center" }]}>Camera access needed</Text>
         <Text style={[type.body, { textAlign: "center", marginTop: space.xs }]}>The camera is used to scan customers&apos; member passes.</Text>
         <Button label="Allow camera" icon="camera" onPress={requestPermission} style={{ marginTop: space.xl, alignSelf: "stretch" }} />
-        <Button label="Close" variant="ghost" onPress={() => router.back()} style={{ marginTop: space.sm }} />
+        <Button label="Close" variant="ghost" onPress={() => goBack("/rewards")} style={{ marginTop: space.sm }} />
       </View>
     );
   }
@@ -130,7 +130,7 @@ export default function StaffScannerScreen() {
 
       {/* Header */}
       <View style={[styles.header, { paddingTop: insets.top + space.sm }]}>
-        <Pressable onPress={() => router.back()} hitSlop={12} accessibilityLabel="Close scanner">
+        <Pressable onPress={() => goBack("/rewards")} hitSlop={12} accessibilityLabel="Close scanner">
           <Ionicons name="close" size={28} color={customer ? colors.ink : colors.white} />
         </Pressable>
         <Pressable onPress={() => setBranch(null)} style={styles.branchPill} accessibilityLabel="Change branch">

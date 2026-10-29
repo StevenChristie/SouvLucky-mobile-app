@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View, type TextInputInstance } from "react-native";
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSequence, withTiming } from "react-native-reanimated";
@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { EvilEye } from "@/components/brand/EvilEye";
 import { GreekKey } from "@/components/brand/Decor";
+import { goBack } from "@/lib/navigation";
 import { haptic } from "@/lib/haptics";
 import { useSession } from "@/lib/session";
 import { friendlyError } from "@/lib/supabase";
@@ -65,7 +66,7 @@ export default function VerifyScreen() {
 
   return (
     <KeyboardAvoidingView style={[styles.root, { paddingTop: insets.top + space.md }]} behavior={Platform.OS === "ios" ? "padding" : undefined}>
-      <Pressable onPress={() => router.back()} hitSlop={12} style={styles.back} accessibilityLabel="Back">
+      <Pressable onPress={() => goBack("/welcome")} hitSlop={12} style={styles.back} accessibilityLabel="Back">
         <Ionicons name="chevron-back" size={26} color={colors.aegean} />
       </Pressable>
 

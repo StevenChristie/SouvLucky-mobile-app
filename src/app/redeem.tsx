@@ -1,10 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming, ZoomIn } from "react-native-reanimated";
 
 import { GreekKey } from "@/components/brand/Decor";
+import { goBack } from "@/lib/navigation";
 import { QrCode } from "@/components/QrCode";
 import { Button } from "@/components/ui/Button";
 import { haptic } from "@/lib/haptics";
@@ -65,7 +65,7 @@ export default function MemberPassScreen() {
 
   useEffect(() => {
     if (!celebration) return;
-    const t = setTimeout(() => router.back(), 2600);
+    const t = setTimeout(() => goBack("/rewards"), 2600);
     return () => clearTimeout(t);
   }, [celebration]);
 
@@ -130,7 +130,7 @@ export default function MemberPassScreen() {
         </View>
       )}
 
-      <Button label="Done" variant="ghost" onPress={() => router.back()} style={{ marginTop: space.lg }} />
+      <Button label="Done" variant="ghost" onPress={() => goBack("/rewards")} style={{ marginTop: space.lg }} />
     </ScrollView>
   );
 }

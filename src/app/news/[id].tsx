@@ -8,6 +8,7 @@ import { openUberEats } from "@/components/OrderOnline";
 import { Button } from "@/components/ui/Button";
 import { BRANCHES } from "@/data/locations";
 import { formatEventDate, postImage } from "@/data/posts";
+import { goBack } from "@/lib/navigation";
 import { usePost } from "@/lib/news";
 import { colors, radius, space, type } from "@/theme";
 
@@ -27,7 +28,7 @@ export default function NewsPostScreen() {
     return (
       <View style={styles.missing}>
         <Text style={type.heading}>Post not found</Text>
-        <Button label="Back" variant="secondary" onPress={() => router.back()} style={{ marginTop: space.lg }} />
+        <Button label="Back" variant="secondary" onPress={() => goBack()} style={{ marginTop: space.lg }} />
       </View>
     );
   }

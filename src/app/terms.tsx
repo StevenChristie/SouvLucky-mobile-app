@@ -1,7 +1,7 @@
-import { router } from "expo-router";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 import { GreekKey } from "@/components/brand/Decor";
+import { goBack } from "@/lib/navigation";
 import { Button } from "@/components/ui/Button";
 import { colors, space, type } from "@/theme";
 
@@ -36,7 +36,7 @@ export default function TermsScreen() {
         ))}
       </View>
 
-      <Button label="Got it" onPress={() => router.back()} style={{ marginTop: space.xl }} />
+      <Button label="Got it" onPress={() => goBack()} style={{ marginTop: space.xl }} />
     </ScrollView>
   );
 }
