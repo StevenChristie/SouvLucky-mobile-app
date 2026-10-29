@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { registerForPushNotifications } from "./push";
 import { supabase } from "./supabase";
+import { resetTerms } from "./terms";
 
 export const STAMPS_PER_CARD = 10;
 
@@ -31,7 +32,14 @@ export type Reward = {
   expiresAt: string | null;
 };
 
-export type SignUpDetails = { name: string; birthday: Birthday | null; marketingOptIn: boolean };
+export type SignUpDetails = {
+  name: string;
+  birthday: Birthday | null;
+  marketingOptIn: boolean;
+  /** Which Terms of Use they agreed to, and when — kept with the account as a consent record. */
+  termsVersion: string;
+  termsAcceptedAt: string | null;
+};
 
 type ProfileRow = {
   id: string;
@@ -166,6 +174,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
                   birthday_day: signUp.birthday?.day ?? null,
                   birthday_month: signUp.birthday?.month ?? null,
                   marketing_opt_in: signUp.marketingOptIn,
+                  terms_version: signUp.termsVersion,
+                  terms_accepted_at: signUp.termsAcceptedAt,
                 },
               }
             : { shouldCreateUser: false },
@@ -180,6 +190,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       verifyCode: async (email: string, code: string) => {
         const { data, error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: "email" });
         if (error) throw error;
+        resetTerms();
         // A brand-new account was created a moment ago — celebrate it.
         const created = data.user?.created_at ? Date.parse(data.user.created_at) : 0;
         if (joining.current && Date.now() - created < 15 * 60 * 1000) setJustJoined(true);

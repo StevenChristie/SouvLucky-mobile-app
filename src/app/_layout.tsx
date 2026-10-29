@@ -61,7 +61,7 @@ function RootNavigator() {
             <Stack.Screen name="welcome" options={{ animation: "fade" }} />
             <Stack.Screen name="verify" />
           </Stack.Protected>
-          <Stack.Screen name="terms" options={{ ...sheet, sheetAllowedDetents: [0.6, 1] }} />
+          <Stack.Screen name="terms" options={{ presentation: "modal", contentStyle: { backgroundColor: colors.cream } }} />
         </Stack>
       )}
       {!splashDone && <VideoSplash appReady={appReady} onFinish={() => setSplashDone(true)} />}

@@ -1,6 +1,7 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { Link, router } from "expo-router";
+import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextInputInstance } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
@@ -11,8 +12,9 @@ import { Button } from "@/components/ui/Button";
 import { BirthdayField, Checkbox, EMAIL_PATTERN, Field, parseBirthday } from "@/components/ui/Form";
 import { haptic } from "@/lib/haptics";
 import { useSession } from "@/lib/session";
+import { getTermsAcceptedAt, TERMS_VERSION, useTermsAccepted } from "@/lib/terms";
 import { friendlyError } from "@/lib/supabase";
-import { colors, space, type } from "@/theme";
+import { colors, radius, space, type } from "@/theme";
 
 const HERO = require("@assets/images/photos/santorini.jpg");
 
@@ -26,7 +28,7 @@ export default function WelcomeScreen() {
   const [email, setEmail] = useState("");
   const [birthDay, setBirthDay] = useState("");
   const [birthMonth, setBirthMonth] = useState("");
-  const [agreed, setAgreed] = useState(false);
+  const agreed = useTermsAccepted();
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [touched, setTouched] = useState(false);
   const [sending, setSending] = useState(false);
@@ -49,7 +51,10 @@ export default function WelcomeScreen() {
     }
     setSending(true);
     try {
-      await requestCode(email, joining ? { name, birthday: birthday ?? null, marketingOptIn } : undefined);
+      await requestCode(
+        email,
+        joining ? { name, birthday: birthday ?? null, marketingOptIn, termsVersion: TERMS_VERSION, termsAcceptedAt: getTermsAcceptedAt() } : undefined,
+      );
       haptic.success();
       router.push({ pathname: "/verify", params: { email: email.trim().toLowerCase(), mode } });
     } catch (e) {
@@ -127,12 +132,26 @@ export default function WelcomeScreen() {
                   onChangeMonth={setBirthMonth}
                   error={touched && !birthdayOk ? "Please enter a valid day and month" : undefined}
                 />
-                <Checkbox checked={agreed} onChange={setAgreed} error={touched && !agreed}>
-                  I agree to the{" "}
-                  <Link href="/terms" style={styles.link}>
-                    Terms & Conditions
-                  </Link>
-                </Checkbox>
+                {agreed ? (
+                  <View style={styles.agreed}>
+                    <Ionicons name="checkmark-circle" size={22} color={colors.olive} />
+                    <Text style={[styles.agreedText, { flex: 1 }]}>You&apos;ve agreed to the Terms of Use</Text>
+                    <Pressable onPress={() => router.push("/terms")} hitSlop={8} accessibilityRole="button">
+                      <Text style={styles.link}>View</Text>
+                    </Pressable>
+                  </View>
+                ) : (
+                  <View>
+                    <Button
+                      label="Read & agree to the Terms of Use"
+                      icon="document-text-outline"
+                      variant="secondary"
+                      onPress={() => router.push("/terms")}
+                      style={touched ? { borderColor: colors.danger, borderWidth: 1.5 } : undefined}
+                    />
+                    {touched && <Text style={styles.termsError}>Please read and agree to the Terms of Use to join</Text>}
+                  </View>
+                )}
                 <Checkbox checked={marketingOptIn} onChange={setMarketingOptIn}>
                   Send me news, events and offers by email. You can unsubscribe at any time.
                 </Checkbox>
@@ -174,4 +193,14 @@ const styles = StyleSheet.create({
   serverError: { color: colors.danger, fontSize: 14, textAlign: "center" },
   switch: { alignItems: "center", paddingVertical: space.sm },
   switchText: { fontSize: 14, color: colors.inkSoft },
+  agreed: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    padding: space.md,
+    borderRadius: radius.md,
+    backgroundColor: "rgba(110,139,78,0.12)",
+  },
+  agreedText: { fontSize: 14, fontWeight: "600", color: colors.olive },
+  termsError: { color: colors.danger, fontSize: 12, marginTop: 4, marginLeft: space.sm },
 });
