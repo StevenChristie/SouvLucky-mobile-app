@@ -11,17 +11,24 @@ export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const DAYS_IN_MONTH = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
-/** Parses day/month inputs: `null` if both are blank, `undefined` if not a real date. */
-export function parseBirthday(day: string, month: string): Birthday | null | undefined {
-  if (!day.trim() && !month.trim()) return null;
+const isLeap = (y: number) => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+
+/** Parses day/month/year inputs: `null` if all are blank, `undefined` if not a real, past date. */
+export function parseBirthday(day: string, month: string, year: string): Birthday | null | undefined {
+  if (!day.trim() && !month.trim() && !year.trim()) return null;
   const d = Number(day);
   const m = Number(month);
-  if (!Number.isInteger(d) || !Number.isInteger(m) || m < 1 || m > 12 || d < 1 || d > DAYS_IN_MONTH[m - 1]) return undefined;
-  return { day: d, month: m };
+  const y = Number(year);
+  const thisYear = new Date().getFullYear();
+  if (![d, m, y].every(Number.isInteger) || y < 1900 || y > thisYear || m < 1 || m > 12) return undefined;
+  const maxDay = m === 2 && !isLeap(y) ? 28 : DAYS_IN_MONTH[m - 1];
+  if (d < 1 || d > maxDay) return undefined;
+  if (new Date(y, m - 1, d) > new Date()) return undefined;
+  return { day: d, month: m, year: y };
 }
 
-/** "12 Mar" */
-export const formatBirthday = (b: Birthday) => `${b.day} ${MONTHS[b.month - 1]}`;
+/** "12 Mar 1990" */
+export const formatBirthday = (b: Birthday) => `${b.day} ${MONTHS[b.month - 1]}${b.year ? ` ${b.year}` : ""}`;
 
 type FieldProps = React.ComponentProps<typeof TextInput> & {
   icon: keyof typeof Ionicons.glyphMap;
@@ -43,6 +50,34 @@ export function Field({ icon, error, ref, ...input }: FieldProps) {
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
         />
+      </View>
+      {error && <Text style={styles.error}>{error}</Text>}
+    </View>
+  );
+}
+
+/** Password input with a show/hide toggle. */
+export function PasswordField({ error, ref, ...input }: Omit<FieldProps, "icon" | "secureTextEntry">) {
+  const [visible, setVisible] = useState(false);
+  const [focused, setFocused] = useState(false);
+  return (
+    <View>
+      <View style={[styles.field, focused && styles.fieldFocused, !!error && styles.fieldError]}>
+        <Ionicons name="lock-closed-outline" size={19} color={focused ? colors.aegean : colors.muted} />
+        <TextInput
+          ref={ref}
+          {...input}
+          secureTextEntry={!visible}
+          autoCapitalize="none"
+          autoCorrect={false}
+          placeholderTextColor={colors.muted}
+          style={styles.input}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
+        />
+        <Pressable onPress={() => setVisible((v) => !v)} hitSlop={10} accessibilityLabel={visible ? "Hide password" : "Show password"}>
+          <Ionicons name={visible ? "eye-off-outline" : "eye-outline"} size={20} color={colors.muted} />
+        </Pressable>
       </View>
       {error && <Text style={styles.error}>{error}</Text>}
     </View>
@@ -78,23 +113,28 @@ export function Checkbox({
   );
 }
 
-/** DD / MM inputs. `error` shows a message instead of the hint. */
+/** DD / MM / YYYY inputs. `error` shows a message instead of the hint. */
 export function BirthdayField({
   day,
   month,
+  year,
   onChangeDay,
   onChangeMonth,
+  onChangeYear,
   error,
   hint = "Optional — we'll treat you on your birthday 🎂",
 }: {
   day: string;
   month: string;
+  year: string;
   onChangeDay: (v: string) => void;
   onChangeMonth: (v: string) => void;
+  onChangeYear: (v: string) => void;
   error?: string;
   hint?: string;
 }) {
   const monthRef = useRef<TextInputInstance>(null);
+  const yearRef = useRef<TextInputInstance>(null);
   return (
     <View>
       <View style={[styles.field, !!error && styles.fieldError]}>
@@ -118,13 +158,29 @@ export function BirthdayField({
         <TextInput
           ref={monthRef}
           value={month}
-          onChangeText={(v) => onChangeMonth(v.replace(/\D/g, ""))}
+          onChangeText={(v) => {
+            const digits = v.replace(/\D/g, "");
+            onChangeMonth(digits);
+            if (digits.length === 2) yearRef.current?.focus();
+          }}
           placeholder="MM"
           placeholderTextColor={colors.muted}
           keyboardType="number-pad"
           maxLength={2}
           style={styles.birthdayInput}
           accessibilityLabel="Birthday month"
+        />
+        <Text style={styles.birthdaySlash}>/</Text>
+        <TextInput
+          ref={yearRef}
+          value={year}
+          onChangeText={(v) => onChangeYear(v.replace(/\D/g, ""))}
+          placeholder="YYYY"
+          placeholderTextColor={colors.muted}
+          keyboardType="number-pad"
+          maxLength={4}
+          style={[styles.birthdayInput, { width: 58 }]}
+          accessibilityLabel="Birthday year"
         />
       </View>
       {error ? <Text style={styles.error}>{error}</Text> : <Text style={styles.hint}>{hint}</Text>}

@@ -19,7 +19,7 @@ Useful scripts: `npm run typecheck`, `npm run lint`.
 | Area | What it does |
 | --- | --- |
 | **Video splash** | `assets/video/splash.mp4` plays on launch, hands off seamlessly from the native splash, can be tapped to skip, and has a 6-second safety cap. |
-| **Accounts** | Join or sign in with email; customers receive a 6-digit code (no passwords). Sign-up asks for name, optional birthday (day/month) and a separate marketing opt-in. |
+| **Accounts** | Join with email + password and you're straight in. Sign-up asks for name, optional date of birth, agreement to the Terms of Use, and a separate marketing opt-in. |
 | **Home** | Greeting, loyalty progress, News & events, popular dishes, Order on Uber Eats, branch open/closed status, Instagram and TikTok. |
 | **News & events** | Posts written in Supabase appear in the app immediately. |
 | **Menu** | Search, "Saved" favourites, sticky category chips, a detail sheet per dish. |
@@ -33,7 +33,9 @@ Useful scripts: `npm run typecheck`, `npm run lint`.
 
 Project: `uklodhqpzdyrflrdqocf` (Europe). Connection settings live in `.env` (public values only — never add the `service_role` key).
 
-**Set up once:** run [`supabase/schema.sql`](supabase/schema.sql) in Supabase → SQL Editor. It creates the tables, security rules, staff functions, the daily birthday job (06:00 SAST) and push notifications.
+**Set up once:**
+1. Run [`supabase/schema.sql`](supabase/schema.sql) in Supabase → SQL Editor. It creates the tables, security rules, staff functions, the daily birthday job (06:00 SAST) and push notifications. (If you ran an older copy before 29 Oct 2026, run [`supabase/update-001-birth-year.sql`](supabase/update-001-birth-year.sql) instead.)
+2. Authentication → Sign In / Providers → Email → turn **off** "Confirm email", so new members are signed in straight away.
 
 **Rules** (constants in `schema.sql`): 10 stamps per card · one stamp per customer every 2 hours · welcome gift = Free Gyro · birthday = Free Baklava with any purchase, valid 7 days.
 
@@ -54,8 +56,8 @@ Project: `uklodhqpzdyrflrdqocf` (Europe). Connection settings live in `.env` (pu
 src/
   app/                    Expo Router routes
     _layout.tsx           fonts, session, auth guards (Stack.Protected), video splash, notification taps
-    welcome.tsx           join / sign in
-    verify.tsx            6-digit email code
+    welcome.tsx           join / sign in (email + password)
+    terms.tsx             Terms of Use with "I agree"
     redeem.tsx            member pass (rotating QR)
     staff.tsx             staff scanner
     account.tsx           profile, birthday, email preferences, delete account

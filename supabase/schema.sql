@@ -5,6 +5,7 @@
 --   • 10 stamps fill a card; a full card becomes a "Free Gyro" reward.
 --   • One stamp per customer every 2 hours.
 --   • New members get a "Free Gyro" welcome reward.
+--   • Sign-in is email + password (turn OFF Authentication → Email → "Confirm email").
 --   • Birthdays: a "Free Baklava (with any purchase)" reward, valid 7 days, granted at 06:00 SAST.
 --   • Only staff (profiles.is_staff = true) can add stamps or redeem rewards, via a scanned QR code.
 -- =====================================================================================
@@ -21,6 +22,7 @@ create table public.profiles (
   member_code text not null unique,
   birthday_day smallint check (birthday_day between 1 and 31),
   birthday_month smallint check (birthday_month between 1 and 12),
+  birthday_year smallint check (birthday_year between 1900 and 2100),
   marketing_opt_in boolean not null default false,
   marketing_opt_in_at timestamptz,
   stamps smallint not null default 0 check (stamps between 0 and 10),
@@ -95,7 +97,7 @@ create policy "Members read their own profile" on public.profiles for select to 
 create policy "Members edit their own profile" on public.profiles for update to authenticated using (id = auth.uid()) with check (id = auth.uid());
 -- Members may only change these columns; stamps, staff flag etc. change through the functions below.
 revoke update on public.profiles from anon, authenticated;
-grant update (name, birthday_day, birthday_month, marketing_opt_in) on public.profiles to authenticated;
+grant update (name, birthday_day, birthday_month, birthday_year, marketing_opt_in) on public.profiles to authenticated;
 
 create policy "Members read their own rewards" on public.rewards for select to authenticated using (user_id = auth.uid());
 create policy "Members read their own stamps" on public.stamp_events for select to authenticated using (user_id = auth.uid());
@@ -121,11 +123,12 @@ begin
     exit when not exists (select 1 from public.profiles where member_code = code);
   end loop;
 
-  insert into public.profiles (id, email, name, member_code, birthday_day, birthday_month, marketing_opt_in, marketing_opt_in_at)
+  insert into public.profiles (id, email, name, member_code, birthday_day, birthday_month, birthday_year, marketing_opt_in, marketing_opt_in_at)
   values (
     new.id, new.email, coalesce(meta ->> 'name', ''), code,
     nullif(meta ->> 'birthday_day', '')::smallint,
     nullif(meta ->> 'birthday_month', '')::smallint,
+    nullif(meta ->> 'birthday_year', '')::smallint,
     opt_in,
     case when opt_in then now() end
   );
@@ -148,7 +151,9 @@ begin
   end if;
   if current_user = 'authenticated'
      and old.birthday_month is not null
-     and (new.birthday_day is distinct from old.birthday_day or new.birthday_month is distinct from old.birthday_month) then
+     and (new.birthday_day is distinct from old.birthday_day
+          or new.birthday_month is distinct from old.birthday_month
+          or new.birthday_year is distinct from old.birthday_year) then
     raise exception 'Your birthday is already saved — contact SouvLucky to change it';
   end if;
   return new;

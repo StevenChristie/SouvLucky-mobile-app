@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Logo, Waves } from "@/components/brand/Decor";
 import { Button } from "@/components/ui/Button";
-import { BirthdayField, Checkbox, EMAIL_PATTERN, Field, parseBirthday } from "@/components/ui/Form";
+import { BirthdayField, Checkbox, EMAIL_PATTERN, Field, parseBirthday, PasswordField } from "@/components/ui/Form";
 import { haptic } from "@/lib/haptics";
 import { useSession } from "@/lib/session";
 import { getTermsAcceptedAt, TERMS_VERSION, useTermsAccepted } from "@/lib/terms";
@@ -22,25 +22,29 @@ type Mode = "join" | "signin";
 
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
-  const { requestCode } = useSession();
+  const { signUp, signIn } = useSession();
   const [mode, setMode] = useState<Mode>("join");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [birthDay, setBirthDay] = useState("");
   const [birthMonth, setBirthMonth] = useState("");
+  const [birthYear, setBirthYear] = useState("");
+  const [password, setPassword] = useState("");
   const agreed = useTermsAccepted();
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [touched, setTouched] = useState(false);
   const [sending, setSending] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const emailRef = useRef<TextInputInstance>(null);
+  const passwordRef = useRef<TextInputInstance>(null);
 
   const joining = mode === "join";
   const nameOk = name.trim().length >= 2;
   const emailOk = EMAIL_PATTERN.test(email.trim());
-  const birthday = parseBirthday(birthDay, birthMonth);
+  const passwordOk = joining ? password.length >= 8 : password.length > 0;
+  const birthday = parseBirthday(birthDay, birthMonth, birthYear);
   const birthdayOk = birthday !== undefined;
-  const valid = joining ? nameOk && emailOk && birthdayOk && agreed : emailOk;
+  const valid = joining ? nameOk && emailOk && passwordOk && birthdayOk && agreed : emailOk && passwordOk;
 
   const submit = async () => {
     setTouched(true);
@@ -51,12 +55,19 @@ export default function WelcomeScreen() {
     }
     setSending(true);
     try {
-      await requestCode(
-        email,
-        joining ? { name, birthday: birthday ?? null, marketingOptIn, termsVersion: TERMS_VERSION, termsAcceptedAt: getTermsAcceptedAt() } : undefined,
-      );
+      // On success the session updates and the navigator moves into the app by itself.
+      if (joining) {
+        await signUp(email, password, {
+          name,
+          birthday: birthday ?? null,
+          marketingOptIn,
+          termsVersion: TERMS_VERSION,
+          termsAcceptedAt: getTermsAcceptedAt(),
+        });
+      } else {
+        await signIn(email, password);
+      }
       haptic.success();
-      router.push({ pathname: "/verify", params: { email: email.trim().toLowerCase(), mode } });
     } catch (e) {
       haptic.warn();
       setServerError(friendlyError(e));
@@ -70,6 +81,7 @@ export default function WelcomeScreen() {
     setMode(joining ? "signin" : "join");
     setTouched(false);
     setServerError(null);
+    setPassword("");
   };
 
   return (
@@ -88,7 +100,7 @@ export default function WelcomeScreen() {
           <Animated.View key={mode} entering={FadeIn.duration(300)}>
             <Text style={[type.title, styles.center, { marginTop: space.lg }]}>{joining ? "Join the family" : "Welcome back"}</Text>
             <Text style={[type.body, styles.center, { marginTop: space.xs }]}>
-              {joining ? "Register today and your first gyro is on us 🌯" : "We'll email you a 6-digit code to sign in."}
+              {joining ? "Register today and your first gyro is on us 🌯" : "Sign in with your email and password."}
             </Text>
           </Animated.View>
 
@@ -119,7 +131,18 @@ export default function WelcomeScreen() {
               autoComplete="email"
               autoCapitalize="none"
               autoCorrect={false}
-              returnKeyType={joining ? "next" : "send"}
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+            />
+            <PasswordField
+              ref={passwordRef}
+              placeholder={joining ? "Create a password (8+ characters)" : "Password"}
+              value={password}
+              onChangeText={setPassword}
+              error={touched && !passwordOk ? (joining ? "Please use at least 8 characters" : "Please enter your password") : undefined}
+              textContentType={joining ? "newPassword" : "password"}
+              autoComplete={joining ? "new-password" : "current-password"}
+              returnKeyType={joining ? "next" : "go"}
               onSubmitEditing={joining ? undefined : submit}
             />
 
@@ -128,9 +151,11 @@ export default function WelcomeScreen() {
                 <BirthdayField
                   day={birthDay}
                   month={birthMonth}
+                  year={birthYear}
                   onChangeDay={setBirthDay}
                   onChangeMonth={setBirthMonth}
-                  error={touched && !birthdayOk ? "Please enter a valid day and month" : undefined}
+                  onChangeYear={setBirthYear}
+                  error={touched && !birthdayOk ? "Please enter a valid date of birth (DD / MM / YYYY)" : undefined}
                 />
                 {agreed ? (
                   <View style={styles.agreed}>
@@ -161,8 +186,8 @@ export default function WelcomeScreen() {
             {serverError && <Text style={styles.serverError}>{serverError}</Text>}
 
             <Button
-              label={sending ? "Sending your code…" : joining ? "Join the family" : "Email me a code"}
-              icon={joining ? "sparkles" : "mail"}
+              label={sending ? (joining ? "Creating your account…" : "Signing in…") : joining ? "Join the family" : "Sign in"}
+              icon={joining ? "sparkles" : "log-in-outline"}
               onPress={submit}
               disabled={sending}
               style={{ marginTop: space.sm, opacity: valid ? 1 : 0.6 }}

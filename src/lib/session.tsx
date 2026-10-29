@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Session as AuthSession } from "@supabase/supabase-js";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { registerForPushNotifications } from "./push";
 import { supabase } from "./supabase";
@@ -8,8 +8,8 @@ import { resetTerms } from "./terms";
 
 export const STAMPS_PER_CARD = 10;
 
-/** Day and month only — enough for the birthday reward, without storing the year. */
-export type Birthday = { day: number; month: number };
+/** Date of birth. `year` is optional for older accounts created before it was asked for. */
+export type Birthday = { day: number; month: number; year?: number | null };
 
 export type Member = {
   id: string;
@@ -48,6 +48,7 @@ type ProfileRow = {
   member_code: string;
   birthday_day: number | null;
   birthday_month: number | null;
+  birthday_year: number | null;
   marketing_opt_in: boolean;
   is_staff: boolean;
   stamps: number;
@@ -69,9 +70,9 @@ type Session = {
   favourites: string[];
   /** True for the rest of the app session right after joining — drives the welcome celebration. */
   justJoined: boolean;
-  /** Emails a 6-digit login code. Pass `signUp` details to create an account. */
-  requestCode: (email: string, signUp?: SignUpDetails) => Promise<void>;
-  verifyCode: (email: string, code: string) => Promise<void>;
+  /** Creates an account and signs straight in. */
+  signUp: (email: string, password: string, details: SignUpDetails) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   updateProfile: (patch: { name?: string; birthday?: Birthday | null; marketingOptIn?: boolean }) => Promise<void>;
@@ -90,7 +91,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [local, setLocal] = useState<Local>({ favourites: [], avatars: {} });
   const [hydrated, setHydrated] = useState(false);
   const [justJoined, setJustJoined] = useState(false);
-  const joining = useRef(false);
   const userId = auth?.user.id ?? null;
 
   // ── Local (device-only) data ──
@@ -162,38 +162,37 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // ── Actions ──
   const actions = useMemo(
     () => ({
-      requestCode: async (email: string, signUp?: SignUpDetails) => {
-        joining.current = !!signUp;
-        const { error } = await supabase.auth.signInWithOtp({
+      signUp: async (email: string, password: string, details: SignUpDetails) => {
+        const { data, error } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
-          options: signUp
-            ? {
-                shouldCreateUser: true,
-                data: {
-                  name: signUp.name.trim(),
-                  birthday_day: signUp.birthday?.day ?? null,
-                  birthday_month: signUp.birthday?.month ?? null,
-                  marketing_opt_in: signUp.marketingOptIn,
-                  terms_version: signUp.termsVersion,
-                  terms_accepted_at: signUp.termsAcceptedAt,
-                },
-              }
-            : { shouldCreateUser: false },
+          password,
+          options: {
+            data: {
+              name: details.name.trim(),
+              birthday_day: details.birthday?.day ?? null,
+              birthday_month: details.birthday?.month ?? null,
+              birthday_year: details.birthday?.year ?? null,
+              marketing_opt_in: details.marketingOptIn,
+              terms_version: details.termsVersion,
+              terms_accepted_at: details.termsAcceptedAt,
+            },
+          },
         });
-        if (error) {
-          if (!signUp && /signups? not allowed|not found/i.test(error.message)) {
-            throw new Error("There's no account with that email yet — tap “Join the family” to create one.");
-          }
-          throw error;
-        }
-      },
-      verifyCode: async (email: string, code: string) => {
-        const { data, error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: "email" });
         if (error) throw error;
+        // Supabase returns an existing address as a user with no identities instead of an error.
+        if (data.user && data.user.identities?.length === 0) {
+          throw new Error("There's already an account with that email — tap “Sign in” instead.");
+        }
+        if (!data.session) {
+          // Happens only while Supabase → Authentication → Email → “Confirm email” is switched on.
+          throw new Error("Your account was created, but email confirmation is switched on in Supabase. Turn off “Confirm email”, then sign in.");
+        }
         resetTerms();
-        // A brand-new account was created a moment ago — celebrate it.
-        const created = data.user?.created_at ? Date.parse(data.user.created_at) : 0;
-        if (joining.current && Date.now() - created < 15 * 60 * 1000) setJustJoined(true);
+        setJustJoined(true);
+      },
+      signIn: async (email: string, password: string) => {
+        const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+        if (error) throw error;
       },
       signOut: async () => {
         await supabase.auth.signOut();
@@ -211,6 +210,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (patch.birthday !== undefined) {
           row.birthday_day = patch.birthday?.day ?? null;
           row.birthday_month = patch.birthday?.month ?? null;
+          row.birthday_year = patch.birthday?.year ?? null;
         }
         if (patch.marketingOptIn !== undefined) row.marketing_opt_in = patch.marketingOptIn;
         const { error } = await supabase.from("profiles").update(row).eq("id", data.user.id);
@@ -256,7 +256,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         name: current.name,
         email: current.email,
         memberCode: current.member_code,
-        birthday: current.birthday_day && current.birthday_month ? { day: current.birthday_day, month: current.birthday_month } : null,
+        birthday:
+          current.birthday_day && current.birthday_month
+            ? { day: current.birthday_day, month: current.birthday_month, year: current.birthday_year }
+            : null,
         marketingOptIn: current.marketing_opt_in,
         isStaff: current.is_staff,
         avatar: local.avatars[current.id] ?? null,

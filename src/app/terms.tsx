@@ -18,7 +18,7 @@ const SECTIONS: [title: string, body: string][] = [
   ],
   [
     "Your account",
-    "You need a valid email address to join. Each person may have one account. Keep access to your email secure — it's how you sign in. You must give accurate details, including your birthday if you choose to add it.",
+    "You need a valid email address and a password to join. Each person may have one account. Keep your password private — you are responsible for activity on your account. You must give accurate details, including your date of birth if you choose to add it.",
   ],
   [
     "Collecting stamps",
@@ -38,7 +38,7 @@ const SECTIONS: [title: string, body: string][] = [
   ],
   [
     "Your privacy",
-    "We collect your name, email address, optional birthday and your stamp and reward history to run the programme. We will only send you news, events and offers by email if you opt in, and you can opt out at any time in the app or using the unsubscribe link in any email.\n\nYour information is stored securely and processed in line with the Protection of Personal Information Act (POPIA). You can view and update your details in the app, and delete your account — and the information linked to it — at any time from My account.",
+    "We collect your name, email address, optional date of birth and your stamp and reward history to run the programme. We will only send you news, events and offers by email if you opt in, and you can opt out at any time in the app or using the unsubscribe link in any email.\n\nYour information is stored securely and processed in line with the Protection of Personal Information Act (POPIA). You can view and update your details in the app, and delete your account — and the information linked to it — at any time from My account.",
   ],
   [
     "Contact us",

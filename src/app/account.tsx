@@ -29,16 +29,17 @@ export default function AccountScreen() {
   const { member, updateProfile, signOut, deleteAccount } = useSession();
   const [day, setDay] = useState("");
   const [month, setMonth] = useState("");
+  const [year, setYear] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   if (!member) return null;
 
-  const birthday = parseBirthday(day, month);
+  const birthday = parseBirthday(day, month, year);
 
   const saveBirthday = async () => {
     if (!birthday) {
-      setError("Please enter a valid day and month");
+      setError("Please enter a valid date of birth (DD / MM / YYYY)");
       return;
     }
     setSaving(true);
@@ -88,11 +89,13 @@ export default function AccountScreen() {
           <BirthdayField
             day={day}
             month={month}
+            year={year}
             onChangeDay={setDay}
             onChangeMonth={setMonth}
+            onChangeYear={setYear}
             hint="Add your birthday for a free baklava every year. It can't be changed later."
           />
-          <Button label={saving ? "Saving…" : "Save birthday"} variant="secondary" disabled={saving || !day || !month} onPress={saveBirthday} />
+          <Button label={saving ? "Saving…" : "Save birthday"} variant="secondary" disabled={saving || !day || !month || year.length !== 4} onPress={saveBirthday} />
         </View>
       )}
 

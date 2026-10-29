@@ -59,7 +59,6 @@ function RootNavigator() {
           </Stack.Protected>
           <Stack.Protected guard={!signedIn}>
             <Stack.Screen name="welcome" options={{ animation: "fade" }} />
-            <Stack.Screen name="verify" />
           </Stack.Protected>
           <Stack.Screen name="terms" options={{ presentation: "modal", contentStyle: { backgroundColor: colors.cream } }} />
         </Stack>
