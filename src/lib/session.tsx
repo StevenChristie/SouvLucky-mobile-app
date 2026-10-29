@@ -53,9 +53,11 @@ type ProfileRow = {
   is_staff: boolean;
   stamps: number;
   cards_completed: number;
+  created_at: string;
 };
 
-type Local = { favourites: string[]; avatars: Record<string, string> };
+/** `welcomed`: members who have already seen the welcome celebration on this device. */
+type Local = { favourites: string[]; avatars: Record<string, string>; welcomed?: Record<string, boolean> };
 const LOCAL_KEY = "@souvlucky/local/v1";
 const NO_REWARDS: Reward[] = [];
 
@@ -68,11 +70,13 @@ type Session = {
   /** Rewards that can still be redeemed. */
   rewards: Reward[];
   favourites: string[];
-  /** True for the rest of the app session right after joining — drives the welcome celebration. */
+  /** A new member signing in for the first time on this device — drives the welcome celebration. */
   justJoined: boolean;
-  /** Creates an account and signs straight in. */
-  signUp: (email: string, password: string, details: SignUpDetails) => Promise<void>;
+  /** Creates an account. Resolves `needsConfirmation: true` when they must confirm their email first. */
+  signUp: (email: string, password: string, details: SignUpDetails) => Promise<{ needsConfirmation: boolean }>;
   signIn: (email: string, password: string) => Promise<void>;
+  /** Sends the "confirm your email" message again. */
+  resendConfirmation: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   updateProfile: (patch: { name?: string; birthday?: Birthday | null; marketingOptIn?: boolean }) => Promise<void>;
@@ -90,7 +94,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [local, setLocal] = useState<Local>({ favourites: [], avatars: {} });
   const [hydrated, setHydrated] = useState(false);
-  const [justJoined, setJustJoined] = useState(false);
+  const [isNewMember, setIsNewMember] = useState(false);
   const userId = auth?.user.id ?? null;
 
   // ── Local (device-only) data ──
@@ -120,6 +124,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     ]);
     if (p.error) throw p.error;
     setProfile(p.data);
+    setIsNewMember(Date.now() - Date.parse(p.data.created_at) < 7 * 24 * 60 * 60 * 1000);
     const now = Date.now();
     setRewards(
       (r.data ?? [])
@@ -183,12 +188,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (data.user && data.user.identities?.length === 0) {
           throw new Error("There's already an account with that email — tap “Sign in” instead.");
         }
-        if (!data.session) {
-          // Happens only while Supabase → Authentication → Email → “Confirm email” is switched on.
-          throw new Error("Your account was created, but email confirmation is switched on in Supabase. Turn off “Confirm email”, then sign in.");
-        }
         resetTerms();
-        setJustJoined(true);
+        // With “Confirm email” on, there is no session until they click the link in their email.
+        return { needsConfirmation: !data.session };
+      },
+      resendConfirmation: async (email: string) => {
+        const { error } = await supabase.auth.resend({ type: "signup", email: email.trim().toLowerCase() });
+        if (error) throw error;
       },
       signIn: async (email: string, password: string) => {
         const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
@@ -217,7 +223,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (error) throw error;
         await load(data.user.id);
       },
-      dismissJustJoined: () => setJustJoined(false),
     }),
     [load],
   );
@@ -249,6 +254,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const current = profile && profile.id === userId ? profile : null;
   const currentRewards = current ? rewards : NO_REWARDS;
 
+  // Celebrate once per device for members who joined in the last week (they may have joined, then
+  // confirmed their email and signed in later).
+  const justJoined = !!current && isNewMember && !local.welcomed?.[current.id];
+  const dismissJustJoined = useCallback(() => {
+    if (!userId) return;
+    saveLocal((l) => ({ ...l, welcomed: { ...l.welcomed, [userId]: true } }));
+  }, [userId, saveLocal]);
+
   const member = useMemo<Member | null>(
     () =>
       current && {
@@ -276,12 +289,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       rewards: currentRewards,
       favourites: local.favourites,
       justJoined,
+      dismissJustJoined,
       ...actions,
       setAvatar,
       toggleFavourite,
       refresh,
     }),
-    [hydrated, member, current, currentRewards, local.favourites, justJoined, actions, setAvatar, toggleFavourite, refresh],
+    [hydrated, member, current, currentRewards, local.favourites, justJoined, dismissJustJoined, actions, setAvatar, toggleFavourite, refresh],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

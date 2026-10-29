@@ -34,7 +34,7 @@ export function friendlyError(error: unknown): string {
   if (/rate limit/i.test(message)) return "Too many attempts — please wait a minute and try again.";
   if (/invalid login credentials/i.test(message)) return "That email and password don't match. Check them and try again.";
   if (/already registered|already been registered/i.test(message)) return "There's already an account with that email — tap “Sign in” instead.";
-  if (/email not confirmed/i.test(message)) return "This account isn't confirmed yet. In Supabase, turn off “Confirm email” under Authentication → Email.";
+  if (/email not confirmed/i.test(message)) return "Please confirm your email first — tap the link in the email we sent you.";
   if (/password should be at least/i.test(message)) return "Please use a password of at least 8 characters.";
   if (/weak password|password.*(weak|pwned|leaked)/i.test(message)) return "That password is too easy to guess — please choose a stronger one.";
   if (/network|fetch/i.test(message)) return "Can't reach SouvLucky right now — check your internet connection.";

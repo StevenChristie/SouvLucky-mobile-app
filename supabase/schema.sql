@@ -5,7 +5,7 @@
 --   • 10 stamps fill a card; a full card becomes a "Free Gyro" reward.
 --   • One stamp per customer every 2 hours.
 --   • New members get a "Free Gyro" welcome reward.
---   • Sign-in is email + password (turn OFF Authentication → Email → "Confirm email").
+--   • Sign-in is email + password; members confirm their email before first sign-in ("Confirm email" on).
 --   • Birthdays: a "Free Baklava (with any purchase)" reward, valid 7 days, granted at 06:00 SAST.
 --   • Only staff (profiles.is_staff = true) can add stamps or redeem rewards, via a scanned QR code.
 -- =====================================================================================

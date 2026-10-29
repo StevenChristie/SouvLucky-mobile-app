@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import { useRef, useState } from "react";
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View, type TextInputInstance } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
@@ -11,6 +11,7 @@ import { Logo, Waves } from "@/components/brand/Decor";
 import { Button } from "@/components/ui/Button";
 import { BirthdayField, Checkbox, EMAIL_PATTERN, Field, parseBirthday, PasswordField } from "@/components/ui/Form";
 import { haptic } from "@/lib/haptics";
+import { setPendingSignIn } from "@/lib/pendingSignIn";
 import { useSession } from "@/lib/session";
 import { getTermsAcceptedAt, TERMS_VERSION, useTermsAccepted } from "@/lib/terms";
 import { friendlyError } from "@/lib/supabase";
@@ -23,9 +24,11 @@ type Mode = "join" | "signin";
 export default function WelcomeScreen() {
   const insets = useSafeAreaInsets();
   const { signUp, signIn } = useSession();
-  const [mode, setMode] = useState<Mode>("join");
+  // Arriving from the confirm-email screen pre-fills sign-in.
+  const params = useLocalSearchParams<{ mode?: Mode; email?: string }>();
+  const [mode, setMode] = useState<Mode>(params.mode === "signin" ? "signin" : "join");
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(params.email ?? "");
   const [birthDay, setBirthDay] = useState("");
   const [birthMonth, setBirthMonth] = useState("");
   const [birthYear, setBirthYear] = useState("");
@@ -55,21 +58,34 @@ export default function WelcomeScreen() {
     }
     setSending(true);
     try {
-      // On success the session updates and the navigator moves into the app by itself.
+      // Once signed in, the session updates and the navigator moves into the app by itself.
+      const cleanEmail = email.trim().toLowerCase();
       if (joining) {
-        await signUp(email, password, {
+        const { needsConfirmation } = await signUp(cleanEmail, password, {
           name,
           birthday: birthday ?? null,
           marketingOptIn,
           termsVersion: TERMS_VERSION,
           termsAcceptedAt: getTermsAcceptedAt(),
         });
+        haptic.success();
+        if (needsConfirmation) {
+          setPendingSignIn(cleanEmail, password);
+          router.push({ pathname: "/confirm-email", params: { email: cleanEmail } });
+        }
       } else {
-        await signIn(email, password);
+        await signIn(cleanEmail, password);
+        haptic.success();
       }
-      haptic.success();
     } catch (e) {
       haptic.warn();
+      if (!joining && /not confirmed/i.test((e as Error).message ?? "")) {
+        // Signed up but hasn't clicked the link yet — show the confirm screen (with resend).
+        const cleanEmail = email.trim().toLowerCase();
+        setPendingSignIn(cleanEmail, password);
+        router.push({ pathname: "/confirm-email", params: { email: cleanEmail } });
+        return;
+      }
       setServerError(friendlyError(e));
     } finally {
       setSending(false);
