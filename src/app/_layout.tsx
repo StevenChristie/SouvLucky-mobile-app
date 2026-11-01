@@ -19,12 +19,12 @@ const sheet = {
   presentation: "formSheet",
   sheetGrabberVisible: true,
   sheetCornerRadius: 28,
-  contentStyle: { backgroundColor: colors.cream },
+  contentStyle: { backgroundColor: colors.background },
 } as const;
 
 export default function RootLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.cream }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.background }}>
       <SafeAreaProvider>
         <SessionProvider>
           <RootNavigator />
@@ -44,10 +44,11 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       {appReady && (
-        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.cream } }}>
-          <Stack.Protected guard={signedIn}>
+        <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.background } }}>
+          {/* Explicit redirects: by default the router picks the shortest unguarded route — "terms". */}
+          <Stack.Protected guard={signedIn} redirectTo="/welcome">
             <Stack.Screen name="(tabs)" />
             <Stack.Screen name="menu/[id]" options={{ ...sheet, sheetAllowedDetents: [0.72, 1] }} />
             <Stack.Screen name="news/[id]" options={{ ...sheet, sheetAllowedDetents: [0.9] }} />
@@ -57,11 +58,11 @@ function RootNavigator() {
               <Stack.Screen name="staff" options={{ presentation: "fullScreenModal" }} />
             </Stack.Protected>
           </Stack.Protected>
-          <Stack.Protected guard={!signedIn}>
+          <Stack.Protected guard={!signedIn} redirectTo="/">
             <Stack.Screen name="welcome" options={{ animation: "fade" }} />
             <Stack.Screen name="confirm-email" />
           </Stack.Protected>
-          <Stack.Screen name="terms" options={{ presentation: "modal", contentStyle: { backgroundColor: colors.cream } }} />
+          <Stack.Screen name="terms" options={{ presentation: "modal", contentStyle: { backgroundColor: colors.background } }} />
         </Stack>
       )}
       {!splashDone && <VideoSplash appReady={appReady} onFinish={() => setSplashDone(true)} />}

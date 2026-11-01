@@ -1,25 +1,37 @@
 import { Platform, type TextStyle, type ViewStyle } from "react-native";
 
-/** Palette sampled from the splash video: parchment, Aegean blue and sea-foam sky. */
+/** "Aegean night": deep navy pages, the logo blue (brightened) for buttons and a lighter blue for links and icons. */
 export const colors = {
-  cream: "#F3EDE1",
-  parchment: "#FBF8F2",
-  sand: "#E9E0CE",
-  ink: "#1D2A57",
-  inkSoft: "#4A5478",
-  muted: "#8A8FA6",
-  aegean: "#40579B",
-  aegeanDeep: "#2D3F7A",
+  background: "#101A38",
+  /** Cards, fields and chips that sit on the page. */
+  surface: "#1A2652",
+  /** The unfilled part of progress bars and switches. */
+  track: "#2D3A6A",
+  /** The intro video's paper background; the splash colour in app.json matches it. */
+  splash: "#F3EDE1",
+  /** Text, from strongest to quietest. */
+  ink: "#F4F6FC",
+  inkSoft: "#C9D0E6",
+  muted: "#97A1C3",
+  /** Buttons, the selected tab and other filled shapes, with white on top. */
+  aegean: "#4C68C9",
+  /** Links, prices and icons: the blue that reads on the dark background. */
+  accent: "#97ADF2",
+  /** Brand colours that never change with the theme: the evil eye's pupil, the QR code, the logo. */
+  navy: "#1D2A57",
+  logo: "#40579B",
   sky: "#90C0E0",
-  skySoft: "#DCEAF4",
+  /** Tinted backgrounds for pills and icon circles. */
+  skySoft: "rgba(151, 173, 242, 0.14)",
   gold: "#C5A059",
-  goldSoft: "#F3E6C8",
-  olive: "#6E8B4E",
+  goldSoft: "rgba(197, 160, 89, 0.16)",
+  olive: "#7A9A56",
   terracotta: "#D46B45",
-  danger: "#C4493D",
+  danger: "#E86A5D",
+  uberEats: "#06C167",
   white: "#FFFFFF",
-  line: "rgba(29, 42, 87, 0.1)",
-  scrim: "rgba(18, 26, 56, 0.45)",
+  line: "rgba(255, 255, 255, 0.1)",
+  scrim: "rgba(4, 8, 20, 0.6)",
 } as const;
 
 export const fonts = {
@@ -51,8 +63,8 @@ export const shadow = {
   },
   /** Elements floating above content (tab bar, map cards, pop-ups). */
   lifted: {
-    shadowColor: colors.ink,
-    shadowOpacity: 0.1,
+    shadowColor: "#000",
+    shadowOpacity: 0.35,
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 6 },
     elevation: 5,

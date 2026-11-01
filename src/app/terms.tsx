@@ -106,7 +106,7 @@ export default function TermsScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.cream },
+  root: { flex: 1, backgroundColor: colors.background },
   content: { padding: space.xl, paddingBottom: space.xxl },
   row: { flexDirection: "row", gap: space.md },
   num: {
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     height: 26,
     borderRadius: 13,
     backgroundColor: colors.skySoft,
-    color: colors.aegean,
+    color: colors.accent,
     textAlign: "center",
     lineHeight: 26,
     fontWeight: "800",
@@ -123,7 +123,7 @@ const styles = StyleSheet.create({
   footer: {
     paddingHorizontal: space.xl,
     paddingTop: space.lg,
-    backgroundColor: colors.parchment,
+    backgroundColor: colors.surface,
     borderTopWidth: 1,
     borderTopColor: colors.line,
     borderTopLeftRadius: radius.lg,

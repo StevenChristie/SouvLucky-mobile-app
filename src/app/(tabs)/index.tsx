@@ -18,6 +18,7 @@ import { PressableScale } from "@/components/ui/PressableScale";
 import { BRANCHES, openStatus } from "@/data/locations";
 import { formatPrice, POPULAR } from "@/data/menu";
 import { SOCIALS } from "@/data/socials";
+import { useMinuteClock } from "@/lib/clock";
 import { useTabBarSpace } from "@/lib/layout";
 import { useNews } from "@/lib/news";
 import { STAMPS_PER_CARD, useSession } from "@/lib/session";
@@ -26,7 +27,7 @@ import { colors, fonts, radius, shadow, space, type } from "@/theme";
 const HERO = require("@assets/images/photos/food-spread.jpg");
 const MASCOT = require("@assets/images/brand/mascot.png");
 
-function greeting(now = new Date()) {
+function greeting(now: Date) {
   const h = now.getHours();
   if (h < 12) return "Good morning";
   if (h >= 17) return "Good evening";
@@ -42,7 +43,8 @@ export default function HomeScreen() {
   const { member, stamps, rewards, justJoined, dismissJustJoined } = useSession();
   const firstName = member?.name.split(" ")[0] ?? "";
 
-  const statuses = useMemo(() => BRANCHES.map((b) => ({ branch: b, status: openStatus(b) })), []);
+  const now = useMinuteClock();
+  const statuses = useMemo(() => BRANCHES.map((b) => ({ branch: b, status: openStatus(b, now) })), [now]);
 
   return (
     <View style={styles.root}>
@@ -50,7 +52,7 @@ export default function HomeScreen() {
         {/* Header */}
         <View style={[styles.header, { paddingTop: insets.top + space.md }]}>
           <View style={{ flex: 1 }}>
-            <Text style={type.overline}>{greeting()}</Text>
+            <Text style={type.overline}>{greeting(now)}</Text>
             <Text style={[type.title, { marginTop: 2 }]} numberOfLines={1}>
               {firstName}
             </Text>
@@ -67,7 +69,7 @@ export default function HomeScreen() {
               <Text style={styles.heroTitle}>Get a taste of Greece</Text>
               <View style={styles.heroCta}>
                 <Text style={styles.heroCtaText}>Explore the menu</Text>
-                <Ionicons name="arrow-forward" size={16} color={colors.ink} />
+                <Ionicons name="arrow-forward" size={16} color={colors.navy} />
               </View>
             </View>
           </PressableScale>
@@ -177,7 +179,7 @@ export default function HomeScreen() {
                     <Text style={type.caption}>{status.label}</Text>
                   </View>
                 </View>
-                <Ionicons name="navigate-circle" size={30} color={colors.aegean} />
+                <Ionicons name="navigate-circle" size={30} color={colors.accent} />
               </PressableScale>
             ))}
           </View>
@@ -228,10 +230,10 @@ function WelcomeCelebration({ visible, name, onClose }: { visible: boolean; name
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.cream },
+  root: { flex: 1, backgroundColor: colors.background },
   header: { flexDirection: "row", alignItems: "center", paddingHorizontal: space.xl, paddingBottom: space.lg, gap: space.md },
   heroWrap: { paddingHorizontal: space.xl },
-  hero: { height: 240, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.aegeanDeep },
+  hero: { height: 240, borderRadius: radius.lg, overflow: "hidden", backgroundColor: colors.surface },
   heroText: { position: "absolute", left: space.xl, right: space.xl, bottom: space.xl },
   heroTitle: { fontFamily: fonts.display, fontSize: 30, lineHeight: 34, color: colors.white },
   heroCta: {
@@ -240,23 +242,23 @@ const styles = StyleSheet.create({
     alignSelf: "flex-start",
     gap: 6,
     marginTop: space.md,
-    backgroundColor: colors.cream,
+    backgroundColor: colors.white,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: radius.pill,
   },
-  heroCtaText: { fontWeight: "600", color: colors.ink, fontSize: 14 },
+  heroCtaText: { fontWeight: "600", color: colors.navy, fontSize: 14 },
   section: { paddingHorizontal: space.xl, marginTop: space.xl },
   rewardCard: {
     flexDirection: "row",
     alignItems: "center",
     gap: space.lg,
     padding: space.lg,
-    backgroundColor: colors.parchment,
+    backgroundColor: colors.surface,
     borderRadius: radius.md,
   },
   segments: { flexDirection: "row", gap: 4, marginTop: space.sm },
-  segment: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.sand },
+  segment: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.track },
   segmentOn: { backgroundColor: colors.aegean },
   giftBanner: {
     flexDirection: "row",
@@ -266,6 +268,8 @@ const styles = StyleSheet.create({
     padding: space.lg,
     borderRadius: radius.md,
     backgroundColor: colors.goldSoft,
+    borderWidth: 1,
+    borderColor: colors.gold,
   },
   giftText: { flex: 1, color: colors.ink, fontWeight: "500", fontSize: 14 },
   popCard: { width: 150 },
@@ -278,10 +282,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  popFav: { position: "absolute", top: 8, right: 8, zIndex: 1, backgroundColor: colors.cream, borderRadius: 16, padding: 5 },
+  popFav: { position: "absolute", top: 8, right: 8, zIndex: 1, backgroundColor: colors.background, borderRadius: 16, padding: 5 },
   popName: { fontSize: 14, fontWeight: "600", color: colors.ink, marginTop: space.sm, minHeight: 36 },
   popPrice: { fontSize: 14, color: colors.inkSoft, marginTop: 2 },
-  branchRow: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.parchment },
+  branchRow: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.surface },
   branchPhoto: { width: 56, height: 56, borderRadius: radius.sm },
   statusRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
   dot: { width: 8, height: 8, borderRadius: 4 },
@@ -298,6 +302,6 @@ const styles = StyleSheet.create({
   },
   footerText: { color: colors.muted, fontSize: 12 },
   modalScrim: { flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: space.xl },
-  modalCard: { backgroundColor: colors.cream, borderRadius: radius.xl, padding: space.xl, alignItems: "center", width: "100%", maxWidth: 380 },
+  modalCard: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.xl, alignItems: "center", width: "100%", maxWidth: 380 },
   mascot: { width: 120, height: 120, marginBottom: space.md },
 });

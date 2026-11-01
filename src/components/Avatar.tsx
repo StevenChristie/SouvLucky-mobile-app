@@ -35,7 +35,7 @@ export function Avatar({ size = 52, onPress }: { size?: number; onPress?: () => 
         )}
       </View>
       <View style={styles.camera}>
-        <Ionicons name="camera" size={11} color={colors.white} />
+        <Ionicons name="camera" size={11} color={colors.navy} />
       </View>
     </PressableScale>
   );
@@ -62,6 +62,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,
-    borderColor: colors.cream,
+    borderColor: colors.background,
   },
 });

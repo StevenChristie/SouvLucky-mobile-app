@@ -65,10 +65,10 @@ export function EvilEye({ size = 44, popIn, popDelay = 0, idleBlink, ref }: Prop
   });
 
   return (
-    <Animated.View style={[ring(1, colors.aegeanDeep), outer]}>
+    <Animated.View style={[ring(1, colors.aegean), outer]}>
       <Animated.View style={[ring(0.8, colors.white), eye]}>
         <Animated.View style={[ring(0.6, colors.sky), iris]}>
-          <View style={ring(0.36, colors.ink)}>
+          <View style={ring(0.36, colors.navy)}>
             <View style={[ring(0.12, colors.white), { position: "absolute", top: size * 0.05, right: size * 0.05 }]} />
           </View>
         </Animated.View>

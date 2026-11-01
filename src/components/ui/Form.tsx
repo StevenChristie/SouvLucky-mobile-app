@@ -41,7 +41,7 @@ export function Field({ icon, error, ref, ...input }: FieldProps) {
   return (
     <View>
       <View style={[styles.field, focused && styles.fieldFocused, !!error && styles.fieldError]}>
-        <Ionicons name={icon} size={19} color={focused ? colors.aegean : colors.muted} />
+        <Ionicons name={icon} size={19} color={focused ? colors.accent : colors.muted} />
         <TextInput
           ref={ref}
           {...input}
@@ -63,7 +63,7 @@ export function PasswordField({ error, ref, ...input }: Omit<FieldProps, "icon" 
   return (
     <View>
       <View style={[styles.field, focused && styles.fieldFocused, !!error && styles.fieldError]}>
-        <Ionicons name="lock-closed-outline" size={19} color={focused ? colors.aegean : colors.muted} />
+        <Ionicons name="lock-closed-outline" size={19} color={focused ? colors.accent : colors.muted} />
         <TextInput
           ref={ref}
           {...input}
@@ -196,11 +196,11 @@ const styles = StyleSheet.create({
     height: 56,
     paddingHorizontal: space.lg,
     borderRadius: radius.md,
-    backgroundColor: colors.parchment,
+    backgroundColor: colors.surface,
     borderWidth: 1.5,
     borderColor: colors.line,
   },
-  fieldFocused: { borderColor: colors.aegean, backgroundColor: colors.white },
+  fieldFocused: { borderColor: colors.accent },
   fieldError: { borderColor: colors.danger },
   input: { flex: 1, fontSize: 16, color: colors.ink, height: "100%" },
   error: { color: colors.danger, fontSize: 12, marginTop: 4, marginLeft: space.sm },
@@ -211,11 +211,11 @@ const styles = StyleSheet.create({
     height: 24,
     borderRadius: 7,
     borderWidth: 1.5,
-    borderColor: colors.aegean,
+    borderColor: colors.accent,
     alignItems: "center",
     justifyContent: "center",
   },
-  checkboxOn: { backgroundColor: colors.aegean },
+  checkboxOn: { backgroundColor: colors.aegean, borderColor: colors.aegean },
   checkboxError: { borderColor: colors.danger },
   checkText: { flex: 1, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   birthdayLabel: { flex: 1, fontSize: 16, color: colors.muted },

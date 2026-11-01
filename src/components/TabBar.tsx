@@ -35,7 +35,7 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
     <View style={[styles.wrap, { bottom: Math.max(insets.bottom, 12) }]} pointerEvents="box-none">
       <View style={[styles.bar, shadow.lifted]} onLayout={(e) => setWidth(e.nativeEvent.layout.width - 12)}>
         {Platform.OS === "ios" ? (
-          <BlurView intensity={40} tint="light" style={[StyleSheet.absoluteFill, styles.blur]} />
+          <BlurView intensity={40} tint="dark" style={[StyleSheet.absoluteFill, styles.blur]} />
         ) : null}
         <View style={[StyleSheet.absoluteFill, styles.tint]} />
 
@@ -63,8 +63,8 @@ export function TabBar({ state, descriptors, emitter, navigateToTab }: BottomTab
               }}
               onLongPress={() => emitter.emit({ type: "tabLongPress", target: route.key })}
             >
-              <Ionicons name={focused ? activeIcon : idleIcon} size={22} color={focused ? colors.white : colors.aegean} />
-              <Text style={[styles.label, { color: focused ? colors.white : colors.aegean }]} numberOfLines={1}>
+              <Ionicons name={focused ? activeIcon : idleIcon} size={22} color={focused ? colors.white : colors.muted} />
+              <Text style={[styles.label, { color: focused ? colors.white : colors.muted }]} numberOfLines={1}>
                 {label}
               </Text>
             </Pressable>
@@ -83,12 +83,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     padding: 6,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.7)",
+    borderColor: colors.line,
   },
   blur: { borderRadius: radius.pill, overflow: "hidden" },
   tint: {
     borderRadius: radius.pill,
-    backgroundColor: Platform.OS === "ios" ? "rgba(251,248,242,0.78)" : colors.parchment,
+    backgroundColor: Platform.OS === "ios" ? "rgba(26,38,82,0.82)" : colors.surface,
   },
   indicator: {
     position: "absolute",

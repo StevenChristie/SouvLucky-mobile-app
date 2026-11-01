@@ -8,7 +8,7 @@ import { colors } from "@/theme";
  * A scannable QR code drawn with plain Views (no SVG dependency). Each row merges runs of dark
  * modules into one View, so a typical code is a few hundred small rectangles.
  */
-export const QrCode = memo(function QrCode({ value, size = 220, color = colors.ink }: { value: string; size?: number; color?: string }) {
+export const QrCode = memo(function QrCode({ value, size = 220, color = colors.navy }: { value: string; size?: number; color?: string }) {
   const rows = useMemo(() => {
     const qr = createQr(0, "M");
     qr.addData(value);

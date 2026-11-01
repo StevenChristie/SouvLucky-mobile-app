@@ -20,10 +20,10 @@ Useful scripts: `npm run typecheck`, `npm run lint`.
 | --- | --- |
 | **Video splash** | `assets/video/splash.mp4` plays on launch, hands off seamlessly from the native splash, can be tapped to skip, and has a 6-second safety cap. |
 | **Accounts** | Join with email + password, confirm the email address via the link Supabase sends, then sign in. Sign-up asks for name, optional date of birth, agreement to the Terms of Use, and a separate marketing opt-in. |
-| **Home** | Greeting, loyalty progress, News & events, popular dishes, Order on Uber Eats, branch open/closed status, Instagram and TikTok. |
+| **Home** | Greeting, loyalty progress, News & events, popular dishes, Order on Uber Eats, branch open/closed status, Instagram, Facebook and TikTok. |
 | **News & events** | Posts written in Supabase appear in the app immediately. |
 | **Menu** | Search, "Saved" favourites, sticky category chips, a detail sheet per dish. |
-| **Rewards** | The Evil Eye card (10 stamps → free gyro), welcome gyro, birthday baklava, confetti, live updates while the customer waits. |
+| **Rewards** | The loyalty card (ten evil-eye slots in a ring around the free gyro), tear-off reward tickets, lifetime stats, the birthday perk, confetti and live updates while the customer waits. |
 | **Member pass** | A QR code that refreshes every 50 s; staff scan it to stamp or redeem. |
 | **Staff scanner** | Staff-only screen: scan a pass, add a stamp, redeem rewards. Rules are enforced in the database. |
 | **Account** | Add a birthday (once), email opt-in/out, socials, sign out, delete account. |
@@ -51,6 +51,7 @@ Project: `uklodhqpzdyrflrdqocf` (Europe). Connection settings live in `.env` (pu
   `select name, email from profiles where marketing_opt_in order by created_at;`
   and export to CSV (or connect a mailing tool). Only email people who opted in, and always include an unsubscribe link.
 - **See activity:** `stamp_events` (who stamped whom, where, when) and `rewards` (issued and redeemed).
+- **Test the rewards screens:** in development builds (Expo Go / `npx expo start`), the **DEV** pill on the Rewards tab and the member pass opens a test panel to add or remove evil eyes, fill the card, add rewards and simulate staff redeeming one. The test data stays on that phone, resets when the app reloads, and the pill never appears in store builds.
 
 ## Project structure
 
@@ -70,13 +71,13 @@ src/
   components/             UI building blocks (brand/, menu/, news/, ui/)
   data/                   menu, branches (hours, Uber Eats links), socials
   lib/                    supabase client, session store, news, push notifications
-  theme/                  colours, type and spacing sampled from the splash video
+  theme/                  colours (dark navy "Aegean night" theme with the logo blue), type and spacing
 supabase/schema.sql       the whole backend
 ```
 
 ## Editing content
 
-- **Menu:** `src/data/menu.ts` (prices in Rand; `veg` / `popular` flags).
+- **Menu:** `src/data/menu.ts` (prices in Rand; `veg` / `popular` flags). Dishes, prices and photos follow the Parkmore menu on souvlucky.co.za; photos are in `assets/images/menu/` (square, 800 × 800).
 - **Branches, hours & Uber Eats links:** `src/data/locations.ts`.
-- **Instagram / TikTok:** `src/data/socials.ts`.
+- **Social links:** `src/data/socials.ts`.
 - **Colours & fonts:** `src/theme/index.ts`.

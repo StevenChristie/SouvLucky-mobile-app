@@ -4,6 +4,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-nat
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming, ZoomIn } from "react-native-reanimated";
 
 import { goBack } from "@/lib/navigation";
+import { DevRewardsButton } from "@/components/DevRewardsPanel";
 import { QrCode } from "@/components/QrCode";
 import { Button } from "@/components/ui/Button";
 import { haptic } from "@/lib/haptics";
@@ -86,6 +87,10 @@ export default function MemberPassScreen() {
 
   return (
     <ScrollView contentContainerStyle={styles.root}>
+      {/* Test stamps landing while the pass is open (development builds only). */}
+      <View style={{ alignItems: "flex-end" }}>
+        <DevRewardsButton />
+      </View>
       <Text style={[type.title, styles.textCenter]}>Your member pass</Text>
       <Text style={[type.body, styles.textCenter, { marginTop: space.xs }]}>
         Show this to a staff member when you pay — they&apos;ll scan it to add your stamp or redeem a reward.
@@ -94,7 +99,7 @@ export default function MemberPassScreen() {
       <View style={styles.pass}>
         <Text style={styles.name}>{member?.name}</Text>
         <View style={styles.qrWrap}>
-          {token ? <QrCode value={`souvlucky:${token}`} size={220} /> : error ? null : <ActivityIndicator color={colors.aegean} style={{ height: 220 }} />}
+          {token ? <QrCode value={`souvlucky:${token}`} size={220} /> : error ? null : <ActivityIndicator color={colors.accent} style={{ height: 220 }} />}
           {error && (
             <View style={styles.qrError}>
               <Ionicons name="cloud-offline-outline" size={32} color={colors.muted} />
@@ -143,7 +148,7 @@ const styles = StyleSheet.create({
     paddingVertical: space.xl,
     paddingHorizontal: space.lg,
     borderRadius: radius.lg,
-    backgroundColor: colors.parchment,
+    backgroundColor: colors.surface,
     borderWidth: 1.5,
     borderColor: colors.aegean,
     gap: space.md,
@@ -151,10 +156,10 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.display, fontSize: 26, color: colors.ink },
   qrWrap: { minHeight: 220, minWidth: 220, alignItems: "center", justifyContent: "center", borderRadius: radius.sm, overflow: "hidden" },
   qrError: { width: 220, alignItems: "center", gap: space.sm, padding: space.md },
-  timerTrack: { width: 220, height: 4, borderRadius: 2, backgroundColor: colors.sand, overflow: "hidden" },
+  timerTrack: { width: 220, height: 4, borderRadius: 2, backgroundColor: colors.track, overflow: "hidden" },
   timerFill: { height: 4, backgroundColor: colors.aegean },
   progress: { backgroundColor: colors.skySoft, borderRadius: radius.pill, paddingHorizontal: 14, paddingVertical: 6 },
-  progressText: { color: colors.aegean, fontWeight: "700" },
+  progressText: { color: colors.accent, fontWeight: "700" },
   reward: {
     flexDirection: "row",
     alignItems: "center",
@@ -162,6 +167,8 @@ const styles = StyleSheet.create({
     padding: space.md,
     borderRadius: radius.md,
     backgroundColor: colors.goldSoft,
+    borderWidth: 1,
+    borderColor: colors.gold,
   },
   success: { width: 110, height: 110, borderRadius: 55, backgroundColor: colors.olive, alignItems: "center", justifyContent: "center" },
 });

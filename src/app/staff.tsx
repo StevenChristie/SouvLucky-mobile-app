@@ -27,7 +27,8 @@ type Customer = {
 export default function StaffScannerScreen() {
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
-  const [branch, setBranch] = useState<string | null>(null);
+  /** `undefined` while the branch saved on this phone is being read. */
+  const [branch, setBranch] = useState<string | null | undefined>(undefined);
   const [token, setToken] = useState<string | null>(null);
   const [customer, setCustomer] = useState<Customer | null>(null);
   const [busy, setBusy] = useState(false);
@@ -35,7 +36,9 @@ export default function StaffScannerScreen() {
   const scanning = useRef(false);
 
   useEffect(() => {
-    AsyncStorage.getItem(BRANCH_KEY).then((b) => b && setBranch(b));
+    AsyncStorage.getItem(BRANCH_KEY)
+      .then((b) => setBranch(BRANCHES.some((x) => x.id === b) ? b : null))
+      .catch(() => setBranch(null));
   }, []);
 
   const chooseBranch = (id: string) => {
@@ -85,6 +88,8 @@ export default function StaffScannerScreen() {
     setMessage({ ok: true, text: success });
   };
 
+  if (branch === undefined) return <View style={styles.root} />;
+
   // ── Choose branch first ──
   if (!branch) {
     return (
@@ -105,7 +110,7 @@ export default function StaffScannerScreen() {
   if (!permission?.granted) {
     return (
       <View style={[styles.page, styles.centered, { paddingTop: insets.top }]}>
-        <Ionicons name="camera" size={48} color={colors.aegean} />
+        <Ionicons name="camera" size={48} color={colors.accent} />
         <Text style={[type.heading, { marginTop: space.md, textAlign: "center" }]}>Camera access needed</Text>
         <Text style={[type.body, { textAlign: "center", marginTop: space.xs }]}>The camera is used to scan customers&apos; member passes.</Text>
         <Button label="Allow camera" icon="camera" onPress={requestPermission} style={{ marginTop: space.xl, alignSelf: "stretch" }} />
@@ -134,7 +139,7 @@ export default function StaffScannerScreen() {
           <Ionicons name="close" size={28} color={customer ? colors.ink : colors.white} />
         </Pressable>
         <Pressable onPress={() => setBranch(null)} style={styles.branchPill} accessibilityLabel="Change branch">
-          <Ionicons name="storefront" size={14} color={colors.aegean} />
+          <Ionicons name="storefront" size={14} color={colors.accent} />
           <Text style={styles.branchText}>{branchName}</Text>
         </Pressable>
       </View>
@@ -212,12 +217,12 @@ export default function StaffScannerScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.ink },
-  page: { flex: 1, backgroundColor: colors.cream, padding: space.xl },
+  root: { flex: 1, backgroundColor: colors.background },
+  page: { flex: 1, backgroundColor: colors.background, padding: space.xl },
   centered: { alignItems: "center", justifyContent: "center" },
   header: { position: "absolute", top: 0, left: 0, right: 0, zIndex: 2, flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingHorizontal: space.lg },
-  branchPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.cream, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
-  branchText: { color: colors.aegean, fontWeight: "700", fontSize: 13 },
+  branchPill: { flexDirection: "row", alignItems: "center", gap: 6, backgroundColor: colors.surface, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
+  branchText: { color: colors.accent, fontWeight: "700", fontSize: 13 },
   frame: {
     position: "absolute",
     alignSelf: "center",
@@ -230,11 +235,11 @@ const styles = StyleSheet.create({
   },
   hint: { position: "absolute", left: space.xl, right: space.xl, alignItems: "center" },
   hintText: { color: colors.white, fontSize: 15, fontWeight: "600", textAlign: "center", backgroundColor: "rgba(0,0,0,0.45)", paddingHorizontal: 14, paddingVertical: 8, borderRadius: radius.pill, overflow: "hidden" },
-  result: { flexGrow: 1, backgroundColor: colors.cream, paddingHorizontal: space.xl },
+  result: { flexGrow: 1, backgroundColor: colors.background, paddingHorizontal: space.xl },
   customerName: { fontFamily: fonts.display, fontSize: 30, color: colors.ink, marginTop: 2 },
   stampsRow: { flexDirection: "row", gap: 6, marginTop: space.lg, marginBottom: space.sm },
-  stampDot: { flex: 1, height: 10, borderRadius: 5, backgroundColor: colors.sand },
+  stampDot: { flex: 1, height: 10, borderRadius: 5, backgroundColor: colors.track },
   stampDotOn: { backgroundColor: colors.aegean },
   message: { flexDirection: "row", alignItems: "center", gap: space.sm, padding: space.md, borderRadius: radius.md, marginTop: space.lg },
-  reward: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.goldSoft },
+  reward: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.goldSoft, borderWidth: 1, borderColor: colors.gold },
 });

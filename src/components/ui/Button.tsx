@@ -17,9 +17,10 @@ type Props = {
 
 const palette: Record<Variant, { bg: string; fg: string; border?: string }> = {
   primary: { bg: colors.aegean, fg: colors.white },
-  secondary: { bg: colors.parchment, fg: colors.aegean, border: colors.line },
-  gold: { bg: colors.gold, fg: colors.white },
-  ghost: { bg: "transparent", fg: colors.aegean },
+  secondary: { bg: colors.surface, fg: colors.accent, border: colors.line },
+  // Navy, not white: white text on gold is too faint to read.
+  gold: { bg: colors.gold, fg: colors.navy },
+  ghost: { bg: "transparent", fg: colors.accent },
 };
 
 export function Button({ label, onPress, icon, variant = "primary", disabled, style }: Props) {

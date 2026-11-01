@@ -22,7 +22,7 @@ export function NewsCard({ post, width }: { post: Post; width: number }) {
         <LinearGradient colors={["rgba(29,42,87,0)", "rgba(29,42,87,0.75)"]} locations={[0.4, 1]} style={StyleSheet.absoluteFill} />
         {post.eventDate && (
           <View style={styles.datePill}>
-            <Ionicons name="calendar" size={12} color={colors.aegean} />
+            <Ionicons name="calendar" size={12} color={colors.accent} />
             <Text style={styles.dateText}>{formatEventDate(post.eventDate)}</Text>
           </View>
         )}
@@ -41,7 +41,7 @@ export function NewsCard({ post, width }: { post: Post; width: number }) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.md, backgroundColor: colors.parchment, overflow: "hidden" },
+  card: { borderRadius: radius.md, backgroundColor: colors.surface, overflow: "hidden" },
   imageWrap: { height: 150, backgroundColor: colors.skySoft },
   datePill: {
     position: "absolute",
@@ -50,12 +50,12 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: colors.cream,
+    backgroundColor: colors.background,
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: radius.pill,
   },
-  dateText: { fontSize: 12, fontWeight: "800", color: colors.aegean },
+  dateText: { fontSize: 12, fontWeight: "800", color: colors.accent },
   branch: { position: "absolute", left: space.md, bottom: space.sm, color: colors.white, fontSize: 12, fontWeight: "700", letterSpacing: 0.6 },
   body: { padding: space.md },
   title: { fontFamily: fonts.display, fontSize: 20, lineHeight: 24, color: colors.ink },

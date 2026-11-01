@@ -105,7 +105,7 @@ export default function WelcomeScreen() {
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }} bounces={false}>
         <View style={styles.hero}>
           <Image source={HERO} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
-          <LinearGradient colors={["rgba(243,237,225,0)", "rgba(243,237,225,0.35)", colors.cream]} locations={[0.35, 0.7, 1]} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={["rgba(16,26,56,0)", "rgba(16,26,56,0.35)", colors.background]} locations={[0.35, 0.7, 1]} style={StyleSheet.absoluteFill} />
         </View>
 
         <View style={styles.body}>
@@ -219,18 +219,18 @@ export default function WelcomeScreen() {
         </View>
 
         <Waves style={{ marginTop: "auto" }} />
-        <View style={{ height: insets.bottom, backgroundColor: colors.aegean }} />
+        <View style={{ height: insets.bottom, backgroundColor: colors.logo }} />
       </ScrollView>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.cream },
+  root: { flex: 1, backgroundColor: colors.background },
   hero: { height: 260 },
   body: { paddingHorizontal: space.xl, marginTop: -70 },
   center: { textAlign: "center" },
-  link: { color: colors.aegean, fontWeight: "700", textDecorationLine: "underline" },
+  link: { color: colors.accent, fontWeight: "700", textDecorationLine: "underline" },
   serverError: { color: colors.danger, fontSize: 14, textAlign: "center" },
   switch: { alignItems: "center", paddingVertical: space.sm },
   switchText: { fontSize: 14, color: colors.inkSoft },

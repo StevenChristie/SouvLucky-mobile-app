@@ -7,8 +7,8 @@
     "version": "2.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/brand/icon.png",
-    "userInterfaceStyle": "light",
-    "backgroundColor": "#F3EDE1",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#101A38",
     "ios": {
       "supportsTablet": false
     },

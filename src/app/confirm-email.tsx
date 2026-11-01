@@ -97,7 +97,7 @@ export default function ConfirmEmailScreen() {
           disabled={busy}
           style={{ alignSelf: "stretch", marginTop: space.lg }}
         />
-        {busy && <ActivityIndicator color={colors.aegean} style={{ marginTop: space.md }} />}
+        {busy && <ActivityIndicator color={colors.accent} style={{ marginTop: space.md }} />}
 
         <Pressable onPress={resend} disabled={wait > 0} style={styles.link} accessibilityRole="button">
           <Text style={[styles.linkText, wait > 0 && { color: colors.muted }]}>
@@ -117,18 +117,18 @@ export default function ConfirmEmailScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.cream },
+  root: { flex: 1, backgroundColor: colors.background },
   content: { alignItems: "center", paddingHorizontal: space.xl },
   center: { textAlign: "center" },
   icon: { width: 96, height: 96, borderRadius: 48, backgroundColor: colors.aegean, alignItems: "center", justifyContent: "center" },
-  steps: { alignSelf: "stretch", gap: space.sm, marginTop: space.xl, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.parchment },
+  steps: { alignSelf: "stretch", gap: space.sm, marginTop: space.xl, padding: space.lg, borderRadius: radius.md, backgroundColor: colors.surface },
   step: { flexDirection: "row", alignItems: "center", gap: space.md },
   stepNum: {
     width: 26,
     height: 26,
     borderRadius: 13,
     backgroundColor: colors.skySoft,
-    color: colors.aegean,
+    color: colors.accent,
     textAlign: "center",
     lineHeight: 26,
     fontWeight: "800",
@@ -136,5 +136,5 @@ const styles = StyleSheet.create({
   },
   message: { textAlign: "center", marginTop: space.lg, fontSize: 14, fontWeight: "600" },
   link: { paddingVertical: space.md },
-  linkText: { color: colors.aegean, fontWeight: "700", fontSize: 15 },
+  linkText: { color: colors.accent, fontWeight: "700", fontSize: 15 },
 });

@@ -6,9 +6,10 @@ import { FlatList, Linking, Platform, StyleSheet, Text, useWindowDimensions, Vie
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { BranchMap } from "@/components/BranchMap";
-import { openUberEats } from "@/components/OrderOnline";
+import { UberEatsButton } from "@/components/OrderOnline";
 import { Button } from "@/components/ui/Button";
 import { BRANCHES, openStatus, type Branch } from "@/data/locations";
+import { useMinuteClock } from "@/lib/clock";
 import { haptic } from "@/lib/haptics";
 import { useTabBarSpace } from "@/lib/layout";
 import { colors, radius, shadow, space, type } from "@/theme";
@@ -34,7 +35,8 @@ export default function LocationsScreen() {
 
   const cardWidth = width - space.xl * 2;
   const snap = cardWidth + space.md;
-  const statuses = useMemo(() => BRANCHES.map((b) => openStatus(b)), []);
+  const now = useMinuteClock();
+  const statuses = useMemo(() => BRANCHES.map((b) => openStatus(b, now)), [now]);
 
   const focus = (index: number, scrollList = false) => {
     setActive(index);
@@ -46,7 +48,7 @@ export default function LocationsScreen() {
     <View style={styles.root}>
       <BranchMap branches={BRANCHES} active={active} onSelect={(i) => focus(i, true)} padding={{ top: insets.top + 60, bottom: bottomSpace + 310 }} />
 
-      <LinearGradient colors={[colors.cream, "rgba(243,237,225,0)"]} style={[styles.topFade, { height: insets.top + 90 }]} pointerEvents="none" />
+      <LinearGradient colors={[colors.background, "rgba(16,26,56,0)"]} style={[styles.topFade, { height: insets.top + 90 }]} pointerEvents="none" />
       <View style={[styles.title, { top: insets.top + space.md }]} pointerEvents="none">
         <Text style={type.title}>Visit us</Text>
       </View>
@@ -94,9 +96,7 @@ export default function LocationsScreen() {
                     style={{ flex: 1 }}
                   />
                 </View>
-                {item.uberEatsUrl && (
-                  <Button label="Order on Uber Eats" icon="bicycle" variant="ghost" onPress={() => openUberEats(item)} />
-                )}
+                {item.uberEatsUrl && <UberEatsButton branch={item} />}
               </View>
             );
           }}
@@ -114,18 +114,18 @@ export default function LocationsScreen() {
 function Info({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
   return (
     <View style={styles.info}>
-      <Ionicons name={icon} size={17} color={colors.aegean} />
+      <Ionicons name={icon} size={17} color={colors.accent} />
       <Text style={[type.body, { flex: 1, fontSize: 14 }]}>{text}</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.cream },
+  root: { flex: 1, backgroundColor: colors.background },
   topFade: { position: "absolute", top: 0, left: 0, right: 0 },
   title: { position: "absolute", left: space.xl },
   cards: { position: "absolute", left: 0, right: 0 },
-  card: { backgroundColor: colors.cream, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
+  card: { backgroundColor: colors.background, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
   cardTop: { flexDirection: "row", gap: space.md, alignItems: "center", marginBottom: space.xs },
   photo: { width: 64, height: 64, borderRadius: radius.sm },
   status: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, marginTop: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
@@ -134,6 +134,6 @@ const styles = StyleSheet.create({
   info: { flexDirection: "row", gap: space.sm, alignItems: "flex-start" },
   actions: { flexDirection: "row", gap: space.sm, marginTop: space.sm },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6, marginTop: space.md },
-  pageDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(64,87,155,0.3)" },
+  pageDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(151,173,242,0.35)" },
   pageDotActive: { width: 18, backgroundColor: colors.aegean },
 });

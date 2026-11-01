@@ -132,6 +132,7 @@ export default function MenuScreen() {
             onLayout={(e) => (sectionY.current[c.id] = e.nativeEvent.layout.y)}
           >
             <Text style={[type.heading, styles.sectionHeader]}>{c.title}</Text>
+            {c.desc && <Text style={[type.caption, styles.sectionDesc]}>{c.desc}</Text>}
             {c.items.map((item) => (
               <MenuItemRow key={item.id} item={item} />
             ))}
@@ -181,7 +182,7 @@ function Chip({
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: colors.cream },
+  root: { flex: 1, backgroundColor: colors.background },
   top: { paddingHorizontal: space.xl, paddingTop: space.md, paddingBottom: space.md },
   search: {
     flexDirection: "row",
@@ -191,12 +192,12 @@ const styles = StyleSheet.create({
     height: 48,
     paddingHorizontal: space.lg,
     borderRadius: radius.pill,
-    backgroundColor: colors.parchment,
+    backgroundColor: colors.surface,
     borderWidth: 1,
     borderColor: colors.line,
   },
   searchInput: { flex: 1, fontSize: 15, color: colors.ink, height: "100%" },
-  chipBar: { height: CHIP_BAR_HEIGHT, backgroundColor: colors.cream, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: colors.line },
+  chipBar: { height: CHIP_BAR_HEIGHT, backgroundColor: colors.background, justifyContent: "center", borderBottomWidth: 1, borderBottomColor: colors.line },
   chips: { paddingHorizontal: space.xl, gap: space.sm, alignItems: "center" },
   chip: {
     flexDirection: "row",
@@ -207,10 +208,11 @@ const styles = StyleSheet.create({
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.line,
-    backgroundColor: colors.parchment,
+    backgroundColor: colors.surface,
   },
-  chipText: { fontSize: 13, fontWeight: "700", color: colors.aegean },
+  chipText: { fontSize: 13, fontWeight: "700", color: colors.accent },
   section: { paddingHorizontal: space.xl, paddingTop: space.xxl },
   sectionHeader: { marginBottom: space.xs },
+  sectionDesc: { marginBottom: space.xs },
   empty: { alignItems: "center", paddingHorizontal: space.xxl, paddingTop: space.xxl },
 });

@@ -30,6 +30,8 @@ export default function AccountScreen() {
   const [month, setMonth] = useState("");
   const [year, setYear] = useState("");
   const [saving, setSaving] = useState(false);
+  /** The email choice being saved. Shown straight away: a switch waiting for the server snaps back, which invites repeat taps. */
+  const [savingMarketing, setSavingMarketing] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   if (!member) return null;
@@ -55,10 +57,13 @@ export default function AccountScreen() {
 
   const toggleMarketing = async (value: boolean) => {
     haptic.select();
+    setSavingMarketing(value);
     try {
       await updateProfile({ marketingOptIn: value });
     } catch (e) {
       setError(friendlyError(e));
+    } finally {
+      setSavingMarketing(null);
     }
   };
 
@@ -79,7 +84,7 @@ export default function AccountScreen() {
       <Text style={type.overline}>Birthday</Text>
       {member.birthday ? (
         <View style={styles.row}>
-          <Ionicons name="gift-outline" size={20} color={colors.aegean} />
+          <Ionicons name="gift-outline" size={20} color={colors.accent} />
           <Text style={[type.label, { flex: 1 }]}>{formatBirthday(member.birthday)}</Text>
           <Text style={type.caption}>Free baklava on your birthday</Text>
         </View>
@@ -102,12 +107,13 @@ export default function AccountScreen() {
       <View style={styles.row}>
         <View style={{ flex: 1 }}>
           <Text style={type.label}>News, events & offers</Text>
-          <Text style={type.caption}>Hear about events like Halloween at Prison Break</Text>
+          <Text style={type.caption}>Be the first to hear about events and specials</Text>
         </View>
         <Switch
-          value={member.marketingOptIn}
+          value={savingMarketing ?? member.marketingOptIn}
+          disabled={savingMarketing !== null}
           onValueChange={toggleMarketing}
-          trackColor={{ true: colors.aegean, false: colors.sand }}
+          trackColor={{ true: colors.aegean, false: colors.track }}
           thumbColor={colors.white}
           accessibilityLabel="Receive news, events and offers by email"
         />
@@ -162,7 +168,7 @@ const styles = StyleSheet.create({
     gap: space.md,
     padding: space.lg,
     borderRadius: radius.md,
-    backgroundColor: colors.parchment,
+    backgroundColor: colors.surface,
     marginTop: space.sm,
   },
   error: { color: colors.danger, marginTop: space.lg, textAlign: "center" },

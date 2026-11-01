@@ -100,13 +100,13 @@ export function VideoSplash({ appReady, onFinish }: Props) {
 }
 
 const styles = StyleSheet.create({
-  root: { backgroundColor: colors.cream, zIndex: 100 },
+  root: { backgroundColor: colors.splash, zIndex: 100 },
   skipWrap: { position: "absolute", right: 20 },
   skip: {
     fontSize: 12,
     fontWeight: "600",
     letterSpacing: 0.6,
-    color: colors.aegean,
+    color: colors.logo,
     opacity: 0.7,
   },
 });

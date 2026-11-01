@@ -51,7 +51,7 @@ export default function MenuItemScreen() {
 
       <Animated.View entering={FadeInDown.duration(400).delay(220)} style={styles.stampHint}>
         <View style={styles.stampRow}>
-          <Ionicons name="eye" size={20} color={colors.aegean} />
+          <Ionicons name="eye" size={20} color={colors.accent} />
           <Text style={[type.body, { flex: 1 }]}>Order in store and show your rewards card to collect an evil eye.</Text>
         </View>
       </Animated.View>
@@ -75,20 +75,20 @@ const styles = StyleSheet.create({
   missing: { flex: 1, alignItems: "center", justifyContent: "center", padding: space.xl },
   topRow: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
   categoryPill: { backgroundColor: colors.skySoft, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill },
-  categoryText: { color: colors.aegean, fontWeight: "700", fontSize: 12, letterSpacing: 0.4 },
+  categoryText: { color: colors.accent, fontWeight: "700", fontSize: 12, letterSpacing: 0.4 },
   plate: { alignItems: "center" },
   plateRim: {
     padding: 14,
     borderRadius: 200,
-    backgroundColor: colors.parchment,
+    backgroundColor: colors.surface,
     borderWidth: 2,
     borderColor: colors.sky,
   },
   center: { textAlign: "center" },
-  price: { textAlign: "center", fontSize: 20, fontWeight: "800", color: colors.aegean, marginTop: space.xs },
+  price: { textAlign: "center", fontSize: 20, fontWeight: "800", color: colors.accent, marginTop: space.xs },
   tags: { flexDirection: "row", justifyContent: "center", gap: space.sm, marginTop: space.md },
   tag: { flexDirection: "row", alignItems: "center", gap: 4, borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 4 },
   tagText: { fontSize: 12, fontWeight: "700" },
-  stampHint: { backgroundColor: colors.parchment, borderRadius: radius.md, padding: space.lg, gap: space.md },
+  stampHint: { backgroundColor: colors.surface, borderRadius: radius.md, padding: space.lg, gap: space.md },
   stampRow: { flexDirection: "row", gap: space.md, alignItems: "center" },
 });

@@ -1,8 +1,9 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Session as AuthSession } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
 
-import { registerForPushNotifications } from "./push";
+import { registerForPushNotifications, unregisterPushNotifications } from "./push";
 import { supabase } from "./supabase";
 import { resetTerms } from "./terms";
 
@@ -31,6 +32,9 @@ export type Reward = {
   details: string | null;
   expiresAt: string | null;
 };
+
+/** Made-up loyalty card data for testing the rewards screens in development (see DevRewardsPanel). */
+export type CardPreview = { stamps: number; cardsCompleted: number; rewards: Reward[] };
 
 export type SignUpDetails = {
   name: string;
@@ -69,6 +73,9 @@ type Session = {
   cardsCompleted: number;
   /** Rewards that can still be redeemed. */
   rewards: Reward[];
+  /** While set, `stamps`, `cardsCompleted` and `rewards` show this test data instead of the account's. */
+  preview: CardPreview | null;
+  setPreview: (preview: CardPreview | null) => void;
   favourites: string[];
   /** A new member signing in for the first time on this device — drives the welcome celebration. */
   justJoined: boolean;
@@ -93,15 +100,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [local, setLocal] = useState<Local>({ favourites: [], avatars: {} });
+  const [localReady, setLocalReady] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [isNewMember, setIsNewMember] = useState(false);
+  const [preview, setPreview] = useState<CardPreview | null>(null);
   const userId = auth?.user.id ?? null;
 
   // ── Local (device-only) data ──
   useEffect(() => {
     AsyncStorage.getItem(LOCAL_KEY)
       .then((raw) => raw && setLocal({ favourites: [], avatars: {}, ...JSON.parse(raw) }))
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setLocalReady(true));
   }, []);
   const saveLocal = useCallback((fn: (l: Local) => Local) => {
     setLocal((prev) => {
@@ -112,26 +122,34 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // ── Loading the member's data ──
-  const load = useCallback(async (uid: string) => {
-    const [p, r] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", uid).single<ProfileRow>(),
-      supabase
-        .from("rewards")
-        .select("id, kind, title, details, expires_at")
-        .eq("user_id", uid)
-        .is("redeemed_at", null)
-        .order("created_at"),
-    ]);
-    if (p.error) throw p.error;
-    setProfile(p.data);
-    setIsNewMember(Date.now() - Date.parse(p.data.created_at) < 7 * 24 * 60 * 60 * 1000);
+  const applyProfile = useCallback((row: ProfileRow) => {
+    setProfile(row);
+    setIsNewMember(Date.now() - Date.parse(row.created_at) < 7 * 24 * 60 * 60 * 1000);
+  }, []);
+
+  const loadRewards = useCallback(async (uid: string) => {
+    const { data } = await supabase
+      .from("rewards")
+      .select("id, kind, title, details, expires_at")
+      .eq("user_id", uid)
+      .is("redeemed_at", null)
+      .order("created_at");
     const now = Date.now();
     setRewards(
-      (r.data ?? [])
+      (data ?? [])
         .filter((x) => !x.expires_at || Date.parse(x.expires_at) > now)
         .map((x) => ({ id: x.id, kind: x.kind, title: x.title, details: x.details, expiresAt: x.expires_at })),
     );
   }, []);
+
+  const load = useCallback(
+    async (uid: string) => {
+      const [p] = await Promise.all([supabase.from("profiles").select("*").eq("id", uid).single<ProfileRow>(), loadRewards(uid)]);
+      if (p.error) throw p.error;
+      applyProfile(p.data);
+    },
+    [applyProfile, loadRewards],
+  );
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -144,25 +162,30 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!userId) return;
-    // Fetches from Supabase; state is only set once the request resolves.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load(userId)
-      .catch((e) => console.warn("Could not load your SouvLucky account", e))
-      .finally(() => setHydrated(true));
+    const reload = () => load(userId).catch((e) => console.warn("Could not load your SouvLucky account", e));
+    reload().finally(() => setHydrated(true));
 
-    // Live updates: staff stamping the card or redeeming a reward shows up instantly.
+    // Live updates: staff stamping the card or redeeming a reward shows up instantly. A profile change
+    // carries the whole new row, so it's applied as is; reward changes reload just the rewards.
     const channel = supabase
       .channel(`member-${userId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: `id=eq.${userId}` }, () => load(userId))
-      .on("postgres_changes", { event: "*", schema: "public", table: "rewards", filter: `user_id=eq.${userId}` }, () => load(userId))
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${userId}` }, (change) =>
+        applyProfile(change.new as ProfileRow),
+      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "rewards", filter: `user_id=eq.${userId}` }, () => loadRewards(userId))
       .subscribe();
+
+    // Live updates pause while the app is in the background, so catch up when it comes back —
+    // e.g. after tapping the birthday notification.
+    const appState = AppState.addEventListener("change", (state) => state === "active" && reload());
 
     registerForPushNotifications(userId).catch((e) => console.warn("Push notifications unavailable", e));
 
     return () => {
       supabase.removeChannel(channel);
+      appState.remove();
     };
-  }, [userId, load]);
+  }, [userId, load, applyProfile, loadRewards]);
 
   // ── Actions ──
   const actions = useMemo(
@@ -197,11 +220,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (error) throw error;
       },
       signIn: async (email: string, password: string) => {
-        const { error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
         if (error) throw error;
+        // Load here rather than waiting for the user id to change: signing back in to the same
+        // account (say its data failed to load offline) doesn't change it.
+        await load(data.user.id);
       },
       signOut: async () => {
+        // While still signed in, so this phone stops getting the member's notifications.
+        await unregisterPushNotifications().catch((e) => console.warn("Could not unregister push notifications", e));
         await supabase.auth.signOut();
+        setPreview(null);
       },
       deleteAccount: async () => {
         const { error } = await supabase.rpc("delete_my_account");
@@ -209,8 +238,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         await supabase.auth.signOut();
       },
       updateProfile: async (patch: { name?: string; birthday?: Birthday | null; marketingOptIn?: boolean }) => {
-        const { data } = await supabase.auth.getUser();
-        if (!data.user) return;
+        if (!userId) return;
         const row: Record<string, unknown> = {};
         if (patch.name !== undefined) row.name = patch.name.trim();
         if (patch.birthday !== undefined) {
@@ -219,12 +247,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           row.birthday_year = patch.birthday?.year ?? null;
         }
         if (patch.marketingOptIn !== undefined) row.marketing_opt_in = patch.marketingOptIn;
-        const { error } = await supabase.from("profiles").update(row).eq("id", data.user.id);
+        // One request: the update returns the saved row, so nothing needs fetching again.
+        const { data, error } = await supabase.from("profiles").update(row).eq("id", userId).select().single<ProfileRow>();
         if (error) throw error;
-        await load(data.user.id);
+        applyProfile(data);
       },
     }),
-    [load],
+    [load, applyProfile, userId],
   );
 
   const setAvatar = useCallback(
@@ -282,11 +311,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Session>(
     () => ({
-      hydrated,
+      hydrated: hydrated && localReady,
       member,
-      stamps: current?.stamps ?? 0,
-      cardsCompleted: current?.cards_completed ?? 0,
-      rewards: currentRewards,
+      stamps: preview?.stamps ?? current?.stamps ?? 0,
+      cardsCompleted: preview?.cardsCompleted ?? current?.cards_completed ?? 0,
+      rewards: preview?.rewards ?? currentRewards,
+      preview,
+      setPreview,
       favourites: local.favourites,
       justJoined,
       dismissJustJoined,
@@ -295,7 +326,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       toggleFavourite,
       refresh,
     }),
-    [hydrated, member, current, currentRewards, local.favourites, justJoined, dismissJustJoined, actions, setAvatar, toggleFavourite, refresh],
+    [hydrated, localReady, member, current, currentRewards, preview, local.favourites, justJoined, dismissJustJoined, actions, setAvatar, toggleFavourite, refresh],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
