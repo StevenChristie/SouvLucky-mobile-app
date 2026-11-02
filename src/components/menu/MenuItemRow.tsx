@@ -1,15 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router } from "expo-router";
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { EvilEye } from "@/components/brand/EvilEye";
-import { PressableScale } from "@/components/ui/PressableScale";
 import { formatPrice, type MenuItem } from "@/data/menu";
 import { colors, radius, space } from "@/theme";
 import { FavouriteButton } from "./FavouriteButton";
 
-export function MenuThumb({ item, size }: { item: MenuItem; size: number }) {
+function MenuThumb({ item, size }: { item: MenuItem; size: number }) {
   return (
     <View style={[styles.thumb, { width: size, height: size, borderRadius: Math.round(size * 0.18) }]}>
       {item.image ? (
@@ -25,9 +24,10 @@ export function MenuItemRow({ item }: { item: MenuItem }) {
   // The heart sits beside (not inside) the pressable row so buttons are never nested.
   return (
     <View style={styles.row}>
-      <PressableScale
-        style={styles.rowMain}
+      <Pressable
+        style={({ pressed }) => [styles.rowMain, pressed && styles.pressed]}
         onPress={() => router.push({ pathname: "/menu/[id]", params: { id: item.id } })}
+        accessibilityRole="button"
         accessibilityLabel={`${item.name}, ${formatPrice(item.price)}`}
       >
         <MenuThumb item={item} size={64} />
@@ -52,7 +52,7 @@ export function MenuItemRow({ item }: { item: MenuItem }) {
             )}
           </View>
         </View>
-      </PressableScale>
+      </Pressable>
       <FavouriteButton itemId={item.id} />
     </View>
   );
@@ -67,6 +67,7 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
   },
   rowMain: { flex: 1, flexDirection: "row", alignItems: "center", gap: space.md, paddingVertical: space.md },
+  pressed: { opacity: 0.6 },
   thumb: {
     backgroundColor: colors.skySoft,
     overflow: "hidden",
@@ -78,7 +79,7 @@ const styles = StyleSheet.create({
   name: { fontSize: 16, fontWeight: "600", color: colors.ink, flexShrink: 1 },
   desc: { fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2 },
   footer: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: 4 },
-  price: { fontSize: 15, color: colors.inkSoft },
+  price: { fontSize: 15, fontWeight: "500", color: colors.inkSoft },
   badge: { borderWidth: 1, borderColor: colors.line, paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.pill },
   badgeText: { fontSize: 11, fontWeight: "500", color: colors.muted },
 });

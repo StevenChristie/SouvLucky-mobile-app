@@ -34,9 +34,12 @@ export function Avatar({ size = 52, onPress }: { size?: number; onPress?: () => 
           <Text style={[styles.initial, { fontSize: size * 0.42 }]}>{member?.name.charAt(0).toUpperCase() ?? "S"}</Text>
         )}
       </View>
-      <View style={styles.camera}>
-        <Ionicons name="camera" size={11} color={colors.navy} />
-      </View>
+      {/* The camera badge only shows where a tap changes the photo. */}
+      {!onPress && (
+        <View style={styles.camera}>
+          <Ionicons name="camera" size={12} color={colors.ink} />
+        </View>
+      )}
     </PressableScale>
   );
 }
@@ -47,18 +50,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     overflow: "hidden",
-    borderWidth: 2,
-    borderColor: colors.white,
   },
-  initial: { color: colors.white, fontWeight: "700" },
+  initial: { color: colors.white, fontWeight: "600" },
   camera: {
     position: "absolute",
     right: -2,
     bottom: -2,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: colors.gold,
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: colors.surfaceHigh,
     alignItems: "center",
     justifyContent: "center",
     borderWidth: 2,

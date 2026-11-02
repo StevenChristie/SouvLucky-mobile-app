@@ -6,12 +6,12 @@ import { useState } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
-import { VideoSplash } from "@/components/VideoSplash";
+import { Splash } from "@/components/Splash";
 import { useOpenNotificationTaps } from "@/lib/push";
 import { SessionProvider, useSession } from "@/lib/session";
 import { colors } from "@/theme";
 
-// Keep the native (plain cream) splash up until the splash video has its first frame.
+// Keep the native splash (plain paper, the video's first frame) up until the splash video has its first frame.
 SplashScreen.preventAutoHideAsync().catch(() => {});
 SplashScreen.setOptions({ fade: true, duration: 200 });
 
@@ -50,8 +50,9 @@ function RootNavigator() {
           {/* Explicit redirects: by default the router picks the shortest unguarded route — "terms". */}
           <Stack.Protected guard={signedIn} redirectTo="/welcome">
             <Stack.Screen name="(tabs)" />
-            <Stack.Screen name="menu/[id]" options={{ ...sheet, sheetAllowedDetents: [0.72, 1] }} />
-            <Stack.Screen name="news/[id]" options={{ ...sheet, sheetAllowedDetents: [0.9] }} />
+            {/* Full height: the dish page needs the room, and the menu behind recedes and dims. */}
+            <Stack.Screen name="menu/[id]" options={{ ...sheet, sheetAllowedDetents: [1] }} />
+            <Stack.Screen name="news/[id]" options={{ ...sheet, sheetAllowedDetents: "fitToContents" }} />
             <Stack.Screen name="redeem" options={{ ...sheet, sheetAllowedDetents: [1] }} />
             <Stack.Screen name="account" options={{ ...sheet, sheetAllowedDetents: [0.9] }} />
             <Stack.Protected guard={!!member?.isStaff}>
@@ -65,7 +66,7 @@ function RootNavigator() {
           <Stack.Screen name="terms" options={{ presentation: "modal", contentStyle: { backgroundColor: colors.background } }} />
         </Stack>
       )}
-      {!splashDone && <VideoSplash appReady={appReady} onFinish={() => setSplashDone(true)} />}
+      {!splashDone && <Splash appReady={appReady} onFinish={() => setSplashDone(true)} />}
     </>
   );
 }

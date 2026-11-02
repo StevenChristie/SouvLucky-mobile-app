@@ -7,6 +7,8 @@ export type MenuItem = {
   image?: number;
   veg?: boolean;
   popular?: boolean;
+  /** The id of this dish's combo (gyro + half chips + soft drink), suggested on the dish page. */
+  combo?: string;
 };
 
 export type MenuCategory = {
@@ -85,13 +87,13 @@ export const MENU: MenuCategory[] = [
     desc: "Our most popular dish: a Greek-style wrap with your choice of filling.",
     icon: "flame-outline",
     items: [
-      { id: "lamb-gyro", name: "Lamb Gyro", price: 122, desc: PITA_FILLING, image: img.gyro, popular: true },
-      { id: "beef-gyro", name: "Beef Gyro", price: 116, desc: PITA_FILLING, image: img.gyro },
-      { id: "chicken-gyro", name: "Chicken Gyro", price: 105, desc: PITA_FILLING, image: img.chickenGyro, popular: true },
-      { id: "pork-gyro", name: "Pork Gyro", price: 105, desc: PITA_FILLING, image: img.gyro },
-      { id: "calamari-gyro", name: "Calamari Gyro", price: 126, desc: PITA_FILLING, image: img.calamariGyro },
-      { id: "halloumi-gyro", name: "Halloumi Gyro", price: 105, desc: PITA_FILLING, image: img.halloumiGyro, veg: true },
-      { id: "falafel-gyro", name: "Falafel Gyro", price: 99, desc: PITA_FILLING, image: img.falafelGyro, veg: true },
+      { id: "lamb-gyro", name: "Lamb Gyro", price: 122, desc: PITA_FILLING, image: img.gyro, popular: true, combo: "lamb-combo" },
+      { id: "beef-gyro", name: "Beef Gyro", price: 116, desc: PITA_FILLING, image: img.gyro, combo: "beef-combo" },
+      { id: "chicken-gyro", name: "Chicken Gyro", price: 105, desc: PITA_FILLING, image: img.chickenGyro, popular: true, combo: "chicken-combo" },
+      { id: "pork-gyro", name: "Pork Gyro", price: 105, desc: PITA_FILLING, image: img.gyro, combo: "pork-combo" },
+      { id: "calamari-gyro", name: "Calamari Gyro", price: 126, desc: PITA_FILLING, image: img.calamariGyro, combo: "calamari-combo" },
+      { id: "halloumi-gyro", name: "Halloumi Gyro", price: 105, desc: PITA_FILLING, image: img.halloumiGyro, veg: true, combo: "halloumi-combo" },
+      { id: "falafel-gyro", name: "Falafel Gyro", price: 99, desc: PITA_FILLING, image: img.falafelGyro, veg: true, combo: "falafel-combo" },
       { id: "extra-halloumi", name: "Add Extra Halloumi", price: 45, desc: "Add to any gyro", image: img.halloumi, veg: true },
     ],
   },
@@ -194,8 +196,30 @@ export const MENU: MenuCategory[] = [
   },
 ];
 
-const byId = new Map(MENU.flatMap((c) => c.items.map((i) => [i.id, { ...i, category: c.title }] as const)));
+/** Sides suggested on the dish page ("Goes well with"), by category. */
+const PAIRINGS: Record<string, string[]> = {
+  meze: ["pita-bread", "tzatziki", "hummus"],
+  gyros: ["chips-medium", "zucchini-fries-feta", "extra-halloumi"],
+  combos: ["zucchini-fries-feta", "halloumi-4", "tzatziki"],
+  souvlaki: ["pita-bread", "tzatziki", "chips-medium"],
+  sticks: ["pita-bread", "tzatziki", "side-greek-salad"],
+  calamari: ["tzatziki", "side-greek-salad", "pita-bread"],
+  platters: ["zucchini-fries-feta", "spanakopita", "baklava"],
+  salads: ["pita-bread", "hummus", "halloumi-4"],
+  kiddies: ["chips-medium", "pita-bread"],
+};
+
+const byId = new Map(MENU.flatMap((c) => c.items.map((i) => [i.id, { ...i, category: c.title, categoryId: c.id }] as const)));
 
 export const getMenuItem = (id: string) => byId.get(id);
+export const goesWellWith = (id: string) => {
+  const item = byId.get(id);
+  return (item ? PAIRINGS[item.categoryId] ?? [] : []).filter((p) => p !== id).flatMap((p) => byId.get(p) ?? []);
+};
+/** The other dishes in the same category ("More from Gyros" on the dish page). */
+export const moreFrom = (id: string) => {
+  const item = byId.get(id);
+  return MENU.find((c) => c.id === item?.categoryId)?.items.filter((i) => i.id !== id) ?? [];
+};
 export const POPULAR = MENU.flatMap((c) => c.items).filter((i) => i.popular);
 export const formatPrice = (rand: number) => `R ${rand.toFixed(2)}`;

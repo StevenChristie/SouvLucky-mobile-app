@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from "react";
 
 /** Bump this whenever the Terms of Use change, so new acceptances are recorded against the new text. */
-export const TERMS_VERSION = "2026-10-29";
+export const TERMS_VERSION = "2026-11-01";
 
 // Whether the person signing up has accepted the terms on the Terms screen. Shared between the
 // sign-up form and the Terms screen; reset after joining.

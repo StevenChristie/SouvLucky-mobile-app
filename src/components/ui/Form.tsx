@@ -122,7 +122,7 @@ export function BirthdayField({
   onChangeMonth,
   onChangeYear,
   error,
-  hint = "Optional — we'll treat you on your birthday",
+  hint = "Optional. We'll treat you on your birthday.",
 }: {
   day: string;
   month: string;

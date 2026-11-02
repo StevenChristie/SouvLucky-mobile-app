@@ -45,7 +45,7 @@ export default function ConfirmEmailScreen() {
     } catch (e) {
       haptic.warn();
       const text = /not confirmed/i.test((e as Error).message ?? "")
-        ? "Not confirmed yet — open the email from SouvLucky and tap the confirmation link first."
+        ? "Not confirmed yet. Open the email from SouvLucky and tap the confirmation link first."
         : friendlyError(e);
       setMessage({ ok: false, text });
       setBusy(false);
@@ -91,7 +91,7 @@ export default function ConfirmEmailScreen() {
         )}
 
         <Button
-          label={busy ? "Signing you in…" : "I've confirmed — sign me in"}
+          label={busy ? "Signing you in…" : "I've confirmed, sign me in"}
           icon="checkmark-circle"
           onPress={continueIn}
           disabled={busy}
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
     color: colors.accent,
     textAlign: "center",
     lineHeight: 26,
-    fontWeight: "800",
+    fontWeight: "600",
     overflow: "hidden",
   },
   message: { textAlign: "center", marginTop: space.lg, fontSize: 14, fontWeight: "600" },

@@ -203,7 +203,6 @@ export default function WelcomeScreen() {
 
             <Button
               label={sending ? (joining ? "Creating your account…" : "Signing in…") : joining ? "Join the family" : "Sign in"}
-              icon={joining ? "sparkles" : "log-in-outline"}
               onPress={submit}
               disabled={sending}
               style={{ marginTop: space.sm, opacity: valid ? 1 : 0.6 }}

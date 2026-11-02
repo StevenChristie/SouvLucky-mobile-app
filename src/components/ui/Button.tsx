@@ -15,9 +15,9 @@ type Props = {
   style?: StyleProp<ViewStyle>;
 };
 
-const palette: Record<Variant, { bg: string; fg: string; border?: string }> = {
+const palette: Record<Variant, { bg: string; fg: string }> = {
   primary: { bg: colors.aegean, fg: colors.white },
-  secondary: { bg: colors.surface, fg: colors.accent, border: colors.line },
+  secondary: { bg: colors.surface, fg: colors.ink },
   // Navy, not white: white text on gold is too faint to read.
   gold: { bg: colors.gold, fg: colors.navy },
   ghost: { bg: "transparent", fg: colors.accent },
@@ -31,14 +31,9 @@ export function Button({ label, onPress, icon, variant = "primary", disabled, st
       disabled={disabled}
       accessibilityLabel={label}
       aria-disabled={disabled}
-      style={[
-        styles.base,
-        { backgroundColor: p.bg, borderColor: p.border ?? p.bg, opacity: disabled ? 0.45 : 1 },
-        variant === "ghost" && styles.ghost,
-        style,
-      ]}
+      style={[styles.base, { backgroundColor: p.bg, opacity: disabled ? 0.45 : 1 }, variant === "ghost" && styles.ghost, style]}
     >
-      {icon && <Ionicons name={icon} size={19} color={p.fg} />}
+      {icon && <Ionicons name={icon} size={18} color={p.fg} />}
       <Text style={[styles.label, { color: p.fg }]}>{label}</Text>
     </PressableScale>
   );
@@ -46,15 +41,14 @@ export function Button({ label, onPress, icon, variant = "primary", disabled, st
 
 const styles = StyleSheet.create({
   base: {
-    height: 54,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    paddingHorizontal: 22,
+    height: 52,
+    borderRadius: radius.md,
+    paddingHorizontal: 20,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 10,
+    gap: 8,
   },
-  ghost: { height: 44, borderWidth: 0 },
-  label: { fontSize: 15, fontWeight: "700", letterSpacing: 0.4 },
+  ghost: { height: 44 },
+  label: { fontSize: 16, fontWeight: "600" },
 });

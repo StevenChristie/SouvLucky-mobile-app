@@ -7,13 +7,13 @@ import { StyleSheet, Text, View } from "react-native";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { BRANCHES } from "@/data/locations";
 import { formatEventDate, postImage, type Post } from "@/data/posts";
-import { colors, fonts, radius, shadow, space } from "@/theme";
+import { colors, fonts, radius, space, type } from "@/theme";
 
 export function NewsCard({ post, width }: { post: Post; width: number }) {
   const branch = BRANCHES.find((b) => b.id === post.branchId);
   return (
     <PressableScale
-      style={[styles.card, shadow.soft, { width }]}
+      style={[styles.card, { width }]}
       onPress={() => router.push({ pathname: "/news/[id]", params: { id: post.id } })}
       accessibilityLabel={post.title}
     >
@@ -22,7 +22,7 @@ export function NewsCard({ post, width }: { post: Post; width: number }) {
         <LinearGradient colors={["rgba(29,42,87,0)", "rgba(29,42,87,0.75)"]} locations={[0.4, 1]} style={StyleSheet.absoluteFill} />
         {post.eventDate && (
           <View style={styles.datePill}>
-            <Ionicons name="calendar" size={12} color={colors.accent} />
+            <Ionicons name="calendar-outline" size={12} color={colors.ink} />
             <Text style={styles.dateText}>{formatEventDate(post.eventDate)}</Text>
           </View>
         )}
@@ -50,14 +50,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 5,
-    backgroundColor: colors.background,
+    backgroundColor: "rgba(16,26,56,0.85)",
     paddingHorizontal: 10,
     paddingVertical: 5,
     borderRadius: radius.pill,
   },
-  dateText: { fontSize: 12, fontWeight: "800", color: colors.accent },
-  branch: { position: "absolute", left: space.md, bottom: space.sm, color: colors.white, fontSize: 12, fontWeight: "700", letterSpacing: 0.6 },
-  body: { padding: space.md },
+  dateText: { fontSize: 12, fontWeight: "600", color: colors.ink },
+  branch: { ...type.eyebrow, position: "absolute", left: space.md, bottom: space.md, color: colors.white },
+  body: { padding: space.lg },
   title: { fontFamily: fonts.display, fontSize: 20, lineHeight: 24, color: colors.ink },
   summary: { fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 4 },
 });

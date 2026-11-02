@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { router, useLocalSearchParams } from "expo-router";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { UberEatsButton } from "@/components/OrderOnline";
@@ -15,6 +15,7 @@ import { colors, radius, space, type } from "@/theme";
 export default function NewsPostScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { post, loading } = usePost(id);
+  const { height } = useWindowDimensions();
 
   if (!post && loading) {
     return (
@@ -36,7 +37,8 @@ export default function NewsPostScreen() {
   const branch = BRANCHES.find((b) => b.id === post.branchId);
 
   return (
-    <ScrollView contentContainerStyle={{ paddingBottom: space.xxl }}>
+    // The sheet is as tall as its content (see the root layout); the cap lets long posts scroll.
+    <ScrollView style={Platform.OS === "web" ? undefined : { maxHeight: height * 0.9 }} contentContainerStyle={{ paddingBottom: space.xxl }}>
       <Image source={postImage(post.image)} style={styles.hero} contentFit="cover" transition={250} />
 
       <Animated.View entering={FadeInDown.duration(400)} style={styles.content}>
@@ -74,7 +76,8 @@ export default function NewsPostScreen() {
 }
 
 const styles = StyleSheet.create({
-  missing: { flex: 1, alignItems: "center", justifyContent: "center", padding: space.xl },
+  // A minimum height so the content-sized sheet doesn't collapse while the post loads.
+  missing: { flex: 1, minHeight: 300, alignItems: "center", justifyContent: "center", padding: space.xl },
   hero: { width: "100%", height: 240, backgroundColor: colors.skySoft },
   content: { padding: space.xl },
   metaRow: { flexDirection: "row", gap: space.sm, flexWrap: "wrap" },

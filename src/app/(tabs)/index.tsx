@@ -2,21 +2,17 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
-import { useMemo } from "react";
 import { FlatList, Linking, Modal, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Avatar } from "@/components/Avatar";
 import { EvilEye } from "@/components/brand/EvilEye";
-import { SectionTitle } from "@/components/brand/Decor";
-import { FavouriteButton } from "@/components/menu/FavouriteButton";
 import { NewsCard } from "@/components/news/NewsCard";
 import { OrderOnline } from "@/components/OrderOnline";
+import { CARD_GRADIENT } from "@/components/StampCard";
 import { Button } from "@/components/ui/Button";
 import { PressableScale } from "@/components/ui/PressableScale";
-import { BRANCHES, openStatus } from "@/data/locations";
-import { formatPrice, POPULAR } from "@/data/menu";
 import { SOCIALS } from "@/data/socials";
 import { useMinuteClock } from "@/lib/clock";
 import { useTabBarSpace } from "@/lib/layout";
@@ -44,7 +40,6 @@ export default function HomeScreen() {
   const firstName = member?.name.split(" ")[0] ?? "";
 
   const now = useMinuteClock();
-  const statuses = useMemo(() => BRANCHES.map((b) => ({ branch: b, status: openStatus(b, now) })), [now]);
 
   return (
     <View style={styles.root}>
@@ -57,14 +52,14 @@ export default function HomeScreen() {
               {firstName}
             </Text>
           </View>
-          <Avatar size={52} onPress={() => router.push("/account")} />
+          <Avatar size={44} onPress={() => router.push("/account")} />
         </View>
 
         {/* Hero */}
         <View style={styles.heroWrap}>
           <PressableScale style={styles.hero} onPress={() => router.navigate("/menu")} scaleTo={0.98}>
             <Image source={HERO} style={StyleSheet.absoluteFill} contentFit="cover" transition={300} />
-            <LinearGradient colors={["rgba(0,0,0,0)", "rgba(0,0,0,0.55)"]} locations={[0.35, 1]} style={StyleSheet.absoluteFill} />
+            <LinearGradient colors={["rgba(8,12,30,0)", "rgba(8,12,30,0.75)"]} locations={[0.3, 1]} style={StyleSheet.absoluteFill} />
             <View style={styles.heroText}>
               <Text style={styles.heroTitle}>Get a taste of Greece</Text>
               <View style={styles.heroCta}>
@@ -75,42 +70,40 @@ export default function HomeScreen() {
           </PressableScale>
         </View>
 
-        {/* Rewards snapshot */}
+        {/* Rewards snapshot: a slice of the loyalty card */}
         <View style={styles.section}>
-          <PressableScale style={[styles.rewardCard, shadow.soft]} onPress={() => router.navigate("/rewards")}>
-            <EvilEye size={48} idleBlink />
-            <View style={{ flex: 1 }}>
-              <Text style={type.label}>
-                {stamps >= STAMPS_PER_CARD ? "Your free gyro is ready!" : `${stamps} of ${STAMPS_PER_CARD} evil eyes`}
-              </Text>
-              <View style={styles.segments}>
-                {Array.from({ length: STAMPS_PER_CARD }, (_, i) => (
-                  <View key={i} style={[styles.segment, i < stamps && styles.segmentOn]} />
-                ))}
+          <PressableScale style={styles.rewardCard} onPress={() => router.navigate("/rewards")} scaleTo={0.98} accessibilityLabel="Rewards">
+            <LinearGradient colors={CARD_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+            <View style={styles.rewardTop}>
+              <EvilEye size={40} idleBlink />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.rewardEyebrow}>Loyalty card</Text>
+                <Text style={styles.rewardTitle}>
+                  {stamps >= STAMPS_PER_CARD ? "Your free gyro is ready" : `${stamps} of ${STAMPS_PER_CARD} evil eyes`}
+                </Text>
               </View>
+              <Ionicons name="chevron-forward" size={20} color="rgba(255,255,255,0.7)" />
             </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.muted} />
+            <View style={styles.segments}>
+              {Array.from({ length: STAMPS_PER_CARD }, (_, i) => (
+                <View key={i} style={[styles.segment, i < stamps && styles.segmentOn]} />
+              ))}
+            </View>
+            {rewards.length > 0 && (
+              <View style={styles.rewardsReady}>
+                <Ionicons name="gift" size={16} color={colors.gold} />
+                <Text style={styles.rewardsReadyText}>
+                  {rewards.length === 1 ? `${rewards[0].title} ready to use` : `${rewards.length} rewards ready to use`}
+                </Text>
+              </View>
+            )}
           </PressableScale>
-
-          {rewards.length > 0 && (
-            <PressableScale style={styles.giftBanner} onPress={() => router.navigate("/rewards")}>
-              <Ionicons name="gift-outline" size={22} color={colors.gold} />
-              <Text style={styles.giftText}>
-                {rewards.length === 1
-                  ? `Your ${rewards[0].title.toLowerCase()} is waiting — show your pass in store`
-                  : `You have ${rewards.length} rewards waiting — show your pass in store`}
-              </Text>
-              <Ionicons name="chevron-forward" size={18} color={colors.inkSoft} />
-            </PressableScale>
-          )}
         </View>
 
         {/* News & events */}
         {posts.length > 0 && (
           <>
-            <View style={styles.section}>
-              <SectionTitle title="News & events" />
-            </View>
+            <Text style={[type.heading, styles.sectionTitle]}>News & events</Text>
             <FlatList
               horizontal
               data={posts}
@@ -124,68 +117,14 @@ export default function HomeScreen() {
           </>
         )}
 
-        {/* Popular */}
-        <View style={styles.section}>
-          <SectionTitle title="Popular" />
-        </View>
-        <FlatList
-          horizontal
-          data={POPULAR}
-          keyExtractor={(i) => i.id}
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ paddingHorizontal: space.xl, gap: space.md }}
-          renderItem={({ item }) => (
-            <View>
-              <PressableScale
-                style={styles.popCard}
-                onPress={() => router.push({ pathname: "/menu/[id]", params: { id: item.id } })}
-              >
-                <View style={styles.popImage}>
-                  {item.image ? (
-                    <Image source={item.image} style={StyleSheet.absoluteFill} contentFit="cover" transition={200} />
-                  ) : (
-                    <EvilEye size={40} />
-                  )}
-                </View>
-                <Text style={styles.popName} numberOfLines={2}>
-                  {item.name}
-                </Text>
-                <Text style={styles.popPrice}>{formatPrice(item.price)}</Text>
-              </PressableScale>
-              {/* Sibling of the card, not a child, so buttons are never nested. */}
-              <View style={styles.popFav}>
-                <FavouriteButton itemId={item.id} size={18} />
-              </View>
-            </View>
-          )}
-        />
-
         {/* Order online */}
         <View style={[styles.section, { marginTop: space.xxl }]}>
           <OrderOnline />
         </View>
 
-        {/* Visit */}
-        <View style={[styles.section, { marginTop: space.xxl }]}>
-          <SectionTitle title="Visit us" />
-          <View style={{ gap: space.md }}>
-            {statuses.map(({ branch, status }) => (
-              <PressableScale key={branch.id} style={[styles.branchRow, shadow.soft]} onPress={() => router.navigate("/locations")}>
-                <Image source={branch.photo} style={styles.branchPhoto} contentFit="cover" />
-                <View style={{ flex: 1 }}>
-                  <Text style={type.label}>{branch.name}</Text>
-                  <View style={styles.statusRow}>
-                    <View style={[styles.dot, { backgroundColor: status.open ? colors.olive : colors.terracotta }]} />
-                    <Text style={type.caption}>{status.label}</Text>
-                  </View>
-                </View>
-                <Ionicons name="navigate-circle" size={30} color={colors.accent} />
-              </PressableScale>
-            ))}
-          </View>
-        </View>
-
         <View style={[styles.footer, { paddingBottom: bottomSpace }]}>
+          <Text style={type.label}>Follow our socials</Text>
+          <Text style={[type.caption, { marginTop: 2 }]}>Events, specials and what&apos;s cooking</Text>
           <View style={styles.socials}>
             {SOCIALS.map((s) => (
               <PressableScale key={s.id} style={styles.social} onPress={() => Linking.openURL(s.url)} accessibilityLabel={`SouvLucky on ${s.label}`}>
@@ -193,8 +132,6 @@ export default function HomeScreen() {
               </PressableScale>
             ))}
           </View>
-          <Button label="My account" variant="ghost" onPress={() => router.push("/account")} />
-          <Text style={styles.footerText}>Member {member?.memberCode}</Text>
         </View>
       </ScrollView>
 
@@ -249,58 +186,33 @@ const styles = StyleSheet.create({
   },
   heroCtaText: { fontWeight: "600", color: colors.navy, fontSize: 14 },
   section: { paddingHorizontal: space.xl, marginTop: space.xl },
+  sectionTitle: { paddingHorizontal: space.xl, marginTop: space.xxl, marginBottom: space.md },
   rewardCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.lg,
     padding: space.lg,
-    backgroundColor: colors.surface,
-    borderRadius: radius.md,
-  },
-  segments: { flexDirection: "row", gap: 4, marginTop: space.sm },
-  segment: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.track },
-  segmentOn: { backgroundColor: colors.aegean },
-  giftBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space.md,
-    marginTop: space.md,
-    padding: space.lg,
-    borderRadius: radius.md,
-    backgroundColor: colors.goldSoft,
-    borderWidth: 1,
-    borderColor: colors.gold,
-  },
-  giftText: { flex: 1, color: colors.ink, fontWeight: "500", fontSize: 14 },
-  popCard: { width: 150 },
-  popImage: {
-    width: 150,
-    height: 120,
-    borderRadius: radius.md,
-    backgroundColor: colors.skySoft,
+    borderRadius: radius.lg,
     overflow: "hidden",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  popFav: { position: "absolute", top: 8, right: 8, zIndex: 1, backgroundColor: colors.background, borderRadius: 16, padding: 5 },
-  popName: { fontSize: 14, fontWeight: "600", color: colors.ink, marginTop: space.sm, minHeight: 36 },
-  popPrice: { fontSize: 14, color: colors.inkSoft, marginTop: 2 },
-  branchRow: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.surface },
-  branchPhoto: { width: 56, height: 56, borderRadius: radius.sm },
-  statusRow: { flexDirection: "row", alignItems: "center", gap: 6, marginTop: 4 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  footer: { marginTop: space.xxl, paddingTop: space.xl, alignItems: "center", borderTopWidth: 1, borderTopColor: colors.line, marginHorizontal: space.xl },
-  socials: { flexDirection: "row", gap: space.md },
-  social: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
     borderWidth: 1,
-    borderColor: colors.line,
-    alignItems: "center",
-    justifyContent: "center",
+    borderColor: "rgba(255,255,255,0.14)",
   },
-  footerText: { color: colors.muted, fontSize: 12 },
+  rewardTop: { flexDirection: "row", alignItems: "center", gap: space.md },
+  rewardEyebrow: { ...type.eyebrow, color: "rgba(255,255,255,0.7)" },
+  rewardTitle: { fontSize: 17, fontWeight: "600", color: colors.white, marginTop: 2 },
+  segments: { flexDirection: "row", gap: 4, marginTop: space.lg },
+  segment: { flex: 1, height: 6, borderRadius: 3, backgroundColor: "rgba(10,16,40,0.35)" },
+  segmentOn: { backgroundColor: colors.white },
+  rewardsReady: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space.sm,
+    marginTop: space.lg,
+    paddingTop: space.md,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.22)",
+  },
+  rewardsReadyText: { flex: 1, fontSize: 14, fontWeight: "600", color: colors.gold },
+  footer: { marginTop: space.xxl, paddingTop: space.xl, alignItems: "center", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line, marginHorizontal: space.xl },
+  socials: { flexDirection: "row", gap: space.md, marginTop: space.md },
+  social: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface, alignItems: "center", justifyContent: "center" },
   modalScrim: { flex: 1, backgroundColor: colors.scrim, alignItems: "center", justifyContent: "center", padding: space.xl },
   modalCard: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.xl, alignItems: "center", width: "100%", maxWidth: 380 },
   mascot: { width: 120, height: 120, marginBottom: space.md },

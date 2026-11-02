@@ -10,7 +10,7 @@ import { colors, radius, space, type } from "@/theme";
 
 const SAMPLES: Record<Reward["kind"], Pick<Reward, "title" | "details">> = {
   welcome: { title: "Free Gyro", details: "Welcome to the SouvLucky family!" },
-  card: { title: "Free Gyro", details: "Loyalty card complete — ten evil eyes!" },
+  card: { title: "Free Gyro", details: "Loyalty card complete: ten evil eyes!" },
   birthday: { title: "Free Baklava", details: "Happy birthday! A free baklava with any purchase." },
 };
 
@@ -83,7 +83,7 @@ function Panel({ onClose }: { onClose: () => void }) {
             <Ionicons name="close" size={24} color={colors.muted} />
           </Pressable>
         </View>
-        <Text style={type.caption}>Test data on this phone only — nothing is saved to the account.</Text>
+        <Text style={type.caption}>Test data on this phone only. Nothing is saved to the account.</Text>
 
         <Row label="Evil eyes">
           <Stepper value={`${card.stamps}/${STAMPS_PER_CARD}`} onMinus={() => setStamps(card.stamps - 1)} onPlus={() => setStamps(card.stamps + 1)} />

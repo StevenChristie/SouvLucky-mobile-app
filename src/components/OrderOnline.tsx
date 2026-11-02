@@ -4,7 +4,7 @@ import { Linking, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 
 
 import { PressableScale } from "@/components/ui/PressableScale";
 import { BRANCHES, type Branch } from "@/data/locations";
-import { colors, radius, shadow, space, type } from "@/theme";
+import { colors, radius, space, type } from "@/theme";
 
 /** Uber's logo for dark backgrounds: white "Uber", green "Eats". */
 const UBER_EATS_LOGO = require("@assets/images/brand/uber-eats.png");
@@ -40,7 +40,7 @@ export function OrderOnline() {
   if (branches.length === 0) return null;
 
   return (
-    <View style={[styles.card, shadow.soft]}>
+    <View style={styles.card}>
       <UberEatsLogo height={20} />
       <View>
         <Text style={type.label}>Craving SouvLucky at home?</Text>
@@ -63,11 +63,11 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
     gap: 8,
-    height: 48,
+    height: 52,
     paddingHorizontal: space.lg,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     borderWidth: 1.5,
     borderColor: colors.uberEats,
   },
-  buttonText: { fontWeight: "700", color: colors.ink, fontSize: 14 },
+  buttonText: { fontWeight: "600", color: colors.ink, fontSize: 15 },
 });

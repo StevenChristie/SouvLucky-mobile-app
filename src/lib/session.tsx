@@ -144,18 +144,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const load = useCallback(
     async (uid: string) => {
-      const [p] = await Promise.all([supabase.from("profiles").select("*").eq("id", uid).single<ProfileRow>(), loadRewards(uid)]);
+      const [p] = await Promise.all([supabase.from("profiles").select("*").eq("id", uid).maybeSingle<ProfileRow>(), loadRewards(uid)]);
       if (p.error) throw p.error;
+      if (!p.data) {
+        // The account was deleted (say from another phone): sign out instead of leaving them stuck.
+        await supabase.auth.signOut();
+        throw new Error("We couldn't find your SouvLucky account. Join again, or contact us if you think this is a mistake.");
+      }
       applyProfile(p.data);
     },
     [applyProfile, loadRewards],
   );
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setAuth(data.session);
-      if (!data.session) setHydrated(true);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        setAuth(data.session);
+        if (!data.session) setHydrated(true);
+      })
+      // Treat an unreadable saved login as signed out, so the splash screen never waits forever.
+      .catch(() => setHydrated(true));
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => setAuth(session));
     return () => sub.subscription.unsubscribe();
   }, []);
@@ -209,7 +218,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         if (error) throw error;
         // Supabase returns an existing address as a user with no identities instead of an error.
         if (data.user && data.user.identities?.length === 0) {
-          throw new Error("There's already an account with that email — tap “Sign in” instead.");
+          throw new Error("There's already an account with that email. Tap “Sign in” instead.");
         }
         resetTerms();
         // With “Confirm email” on, there is no session until they click the link in their email.

@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { BRANCHES, openStatus, type Branch } from "@/data/locations";
 import { useMinuteClock } from "@/lib/clock";
 import { haptic } from "@/lib/haptics";
-import { useTabBarSpace } from "@/lib/layout";
+import { useTabBarHeight } from "@/lib/layout";
 import { colors, radius, shadow, space, type } from "@/theme";
 
 function openDirections(b: Branch) {
@@ -28,7 +28,7 @@ function openDirections(b: Branch) {
 
 export default function LocationsScreen() {
   const insets = useSafeAreaInsets();
-  const bottomSpace = useTabBarSpace();
+  const tabBarHeight = useTabBarHeight();
   const { width } = useWindowDimensions();
   const listRef = useRef<FlatList<Branch>>(null);
   const [active, setActive] = useState(0);
@@ -46,14 +46,14 @@ export default function LocationsScreen() {
 
   return (
     <View style={styles.root}>
-      <BranchMap branches={BRANCHES} active={active} onSelect={(i) => focus(i, true)} padding={{ top: insets.top + 60, bottom: bottomSpace + 310 }} />
+      <BranchMap branches={BRANCHES} active={active} onSelect={(i) => focus(i, true)} padding={{ top: insets.top + 60, bottom: tabBarHeight + 330 }} />
 
-      <LinearGradient colors={[colors.background, "rgba(16,26,56,0)"]} style={[styles.topFade, { height: insets.top + 90 }]} pointerEvents="none" />
+      <LinearGradient colors={[colors.background, "rgba(16,26,56,0)"]} style={[styles.topFade, { height: insets.top + 110 }]} pointerEvents="none" />
       <View style={[styles.title, { top: insets.top + space.md }]} pointerEvents="none">
-        <Text style={type.title}>Visit us</Text>
+        <Text style={type.hero}>Visit us</Text>
       </View>
 
-      <View style={[styles.cards, { bottom: bottomSpace - space.md }]}>
+      <View style={[styles.cards, { bottom: tabBarHeight + space.md }]}>
         <FlatList
           ref={listRef}
           data={BRANCHES}
@@ -78,9 +78,9 @@ export default function LocationsScreen() {
                     <Text style={type.heading} numberOfLines={1}>
                       {item.name}
                     </Text>
-                    <View style={[styles.status, { backgroundColor: status.open ? "rgba(110,139,78,0.14)" : "rgba(212,107,69,0.12)" }]}>
-                      <View style={[styles.dot, { backgroundColor: status.open ? colors.olive : colors.terracotta }]} />
-                      <Text style={[styles.statusText, { color: status.open ? colors.olive : colors.terracotta }]}>{status.label}</Text>
+                    <View style={styles.status}>
+                      <View style={[styles.dot, { backgroundColor: status.open ? colors.uberEats : colors.terracotta }]} />
+                      <Text style={styles.statusText}>{status.label}</Text>
                     </View>
                   </View>
                 </View>
@@ -114,7 +114,7 @@ export default function LocationsScreen() {
 function Info({ icon, text }: { icon: keyof typeof Ionicons.glyphMap; text: string }) {
   return (
     <View style={styles.info}>
-      <Ionicons name={icon} size={17} color={colors.accent} />
+      <Ionicons name={icon} size={17} color={colors.muted} />
       <Text style={[type.body, { flex: 1, fontSize: 14 }]}>{text}</Text>
     </View>
   );
@@ -125,15 +125,15 @@ const styles = StyleSheet.create({
   topFade: { position: "absolute", top: 0, left: 0, right: 0 },
   title: { position: "absolute", left: space.xl },
   cards: { position: "absolute", left: 0, right: 0 },
-  card: { backgroundColor: colors.background, borderRadius: radius.lg, padding: space.lg, gap: space.sm },
+  card: { backgroundColor: colors.background, borderRadius: radius.lg, padding: space.lg, gap: space.sm, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.line },
   cardTop: { flexDirection: "row", gap: space.md, alignItems: "center", marginBottom: space.xs },
-  photo: { width: 64, height: 64, borderRadius: radius.sm },
-  status: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, marginTop: 4, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
-  statusText: { fontSize: 12, fontWeight: "700" },
+  photo: { width: 60, height: 60, borderRadius: 12 },
+  status: { flexDirection: "row", alignItems: "center", alignSelf: "flex-start", gap: 6, marginTop: 4 },
+  statusText: { fontSize: 13, fontWeight: "500", color: colors.inkSoft },
   dot: { width: 7, height: 7, borderRadius: 4 },
   info: { flexDirection: "row", gap: space.sm, alignItems: "flex-start" },
   actions: { flexDirection: "row", gap: space.sm, marginTop: space.sm },
   dots: { flexDirection: "row", justifyContent: "center", gap: 6, marginTop: space.md },
-  pageDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(151,173,242,0.35)" },
-  pageDotActive: { width: 18, backgroundColor: colors.aegean },
+  pageDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: "rgba(142,193,242,0.35)" },
+  pageDotActive: { width: 18, backgroundColor: colors.ink },
 });

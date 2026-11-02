@@ -1,50 +1,42 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
-import { useEffect, useRef } from "react";
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
-import Animated, { cancelAnimation, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from "react-native-reanimated";
+import { useRef } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
 
 import { Logo } from "@/components/brand/Decor";
 import { EvilEye, type EvilEyeHandle } from "@/components/brand/EvilEye";
 import { haptic } from "@/lib/haptics";
 import { STAMPS_PER_CARD } from "@/lib/session";
-import { colors, radius, space } from "@/theme";
+import { colors, radius, space, type } from "@/theme";
 
-const GYRO = require("@assets/images/menu/gyro.jpg");
-const GREEK_KEY = require("@assets/images/brand/greek-key.png");
-const SLOT = 46;
-/** Space between the ring of slots and the gyro in the middle. */
-const GAP = 16;
+const SLOT = 48;
+/** Evil-eye cobalt fading to night navy. */
+export const CARD_GRADIENT = ["#3A82E4", "#245FC0", "#163A80"] as const;
 
-/** The loyalty card: ten evil-eye slots in a ring around the free gyro they earn, filled clockwise from the top. */
-export function StampCard({ stamps, memberName, memberCode }: { stamps: number; memberName: string; memberCode: string }) {
-  const { width } = useWindowDimensions();
+/** The loyalty card, laid out like a paper stamp card: two rows of five evil-eye slots, the last one the free gyro. */
+export function StampCard({ stamps }: { stamps: number }) {
   const eyes = useRef<(EvilEyeHandle | null)[]>([]);
   const full = stamps >= STAMPS_PER_CARD;
-  // The card sits inside the page padding and has its own padding.
-  const ring = Math.min(width - 2 * space.xl - 2 * space.lg, 300);
-  const orbit = ring / 2 - SLOT / 2;
 
   return (
-    <LinearGradient colors={[colors.aegean, colors.logo, colors.navy]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.card}>
+    <View style={[styles.card, full && styles.cardFull]}>
+      <LinearGradient colors={CARD_GRADIENT} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
+
       <View style={styles.header}>
-        <Logo width={104} />
-        <Text style={styles.cardLabel}>LOYALTY CARD</Text>
+        <Logo width={96} />
+        <Text style={styles.cardLabel}>Loyalty card</Text>
       </View>
 
-      <View style={{ width: ring, height: ring, alignSelf: "center", marginTop: space.lg }}>
-        <Prize size={ring - 2 * (SLOT + GAP)} offset={SLOT + GAP} ready={full} />
+      <View style={styles.grid}>
         {Array.from({ length: STAMPS_PER_CARD }, (_, i) => {
-          const angle = ((360 / STAMPS_PER_CARD) * i - 90) * (Math.PI / 180);
           const filled = i < stamps;
           const isReward = i === STAMPS_PER_CARD - 1;
           return (
             <Pressable
               key={i}
-              style={[styles.slot, { left: orbit + orbit * Math.cos(angle), top: orbit + orbit * Math.sin(angle) }]}
+              style={styles.spot}
               disabled={!filled}
-              accessibilityLabel={filled ? `Stamp ${i + 1} collected` : isReward ? "Free gyro" : `Stamp ${i + 1} empty`}
+              accessibilityLabel={filled ? `Evil eye ${i + 1} collected` : isReward ? "Free gyro" : `Evil eye ${i + 1} to collect`}
               onPress={() => {
                 haptic.tap();
                 eyes.current[i]?.look();
@@ -56,97 +48,90 @@ export function StampCard({ stamps, memberName, memberCode }: { stamps: number; 
                     ref={(r) => {
                       eyes.current[i] = r;
                     }}
-                    size={SLOT - 8}
+                    size={SLOT - 6}
                     popIn
                     popDelay={i * 70}
                     idleBlink
                   />
                 </View>
               ) : (
-                <EmptySlot number={i + 1} reward={isReward} next={i === stamps} />
+                <View style={[styles.empty, i === stamps && styles.emptyNext, isReward && styles.emptyReward]}>
+                  {isReward && <Ionicons name="gift" size={20} color={colors.gold} />}
+                </View>
               )}
             </Pressable>
           );
         })}
       </View>
 
-      <Text style={styles.headline}>{full ? "Your free gyro is ready!" : `${STAMPS_PER_CARD - stamps} more to a free gyro`}</Text>
-      <Text style={styles.member} numberOfLines={1}>
-        {[memberName, memberCode].filter(Boolean).join("  ·  ").toUpperCase()}
-      </Text>
-      <Image source={GREEK_KEY} style={styles.key} contentFit="contain" />
-    </LinearGradient>
-  );
-}
-
-/** An empty slot. The next one to be stamped gently pulses; the last holds the gift. */
-function EmptySlot({ number, reward, next }: { number: number; reward: boolean; next: boolean }) {
-  const pulse = useSharedValue(1);
-  useEffect(() => {
-    if (!next) return;
-    pulse.set(withRepeat(withSequence(withTiming(1.12, { duration: 700 }), withTiming(1, { duration: 700 })), -1));
-    return () => {
-      cancelAnimation(pulse);
-      pulse.set(1);
-    };
-  }, [next, pulse]);
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
-
-  return (
-    <Animated.View style={[styles.empty, next && styles.emptyNext, reward && styles.emptyReward, style]}>
-      {reward ? <Ionicons name="gift" size={20} color={colors.gold} /> : <Text style={[styles.emptyNum, next && { color: colors.white }]}>{number}</Text>}
-    </Animated.View>
-  );
-}
-
-/** The free gyro in the middle of the ring; it turns gold and glows once the card is full. */
-function Prize({ size, offset, ready }: { size: number; offset: number; ready: boolean }) {
-  const glow = useSharedValue(1);
-  useEffect(() => {
-    if (!ready) return;
-    glow.set(withRepeat(withSequence(withTiming(1.05, { duration: 900 }), withTiming(1, { duration: 900 })), -1));
-    return () => {
-      cancelAnimation(glow);
-      glow.set(1);
-    };
-  }, [ready, glow]);
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: glow.value }] }));
-
-  return (
-    <Animated.View style={[styles.prize, { width: size, height: size, borderRadius: size / 2, left: offset, top: offset }, ready && styles.prizeReady, style]}>
-      <Image source={GYRO} style={StyleSheet.absoluteFill} contentFit="cover" />
-      <View style={styles.prizeTag}>
-        <Text style={styles.prizeTagText}>{ready ? "IT'S FREE!" : "FREE GYRO"}</Text>
+      <View style={styles.footer}>
+        <Text style={styles.count}>
+          {stamps} <Text style={styles.countOf}>of {STAMPS_PER_CARD}</Text>
+        </Text>
+        <View style={styles.prize}>
+          <Ionicons name="gift" size={14} color={colors.gold} />
+          <Text style={styles.prizeText}>{full ? "Free gyro unlocked" : "Free gyro at 10"}</Text>
+        </View>
       </View>
-    </Animated.View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.xl, padding: space.lg, overflow: "hidden" },
+  card: {
+    borderRadius: radius.lg,
+    padding: space.xl,
+    overflow: "hidden",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.14)",
+    shadowColor: "#000",
+    shadowOpacity: 0.4,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 12 },
+    elevation: 8,
+  },
+  cardFull: { borderColor: colors.gold, borderWidth: 1.5 },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  cardLabel: { color: "rgba(255,255,255,0.75)", fontSize: 11, fontWeight: "800", letterSpacing: 1.6 },
-  slot: { position: "absolute", width: SLOT, height: SLOT, alignItems: "center", justifyContent: "center" },
-  stamped: { width: SLOT, height: SLOT, borderRadius: SLOT / 2, backgroundColor: colors.white, alignItems: "center", justifyContent: "center" },
+  cardLabel: { ...type.eyebrow, color: "rgba(255,255,255,0.7)" },
+  grid: { flexDirection: "row", flexWrap: "wrap", rowGap: space.md, marginTop: space.xl, marginHorizontal: -space.xs },
+  spot: { width: "20%", alignItems: "center", justifyContent: "center" },
+  stamped: {
+    width: SLOT,
+    height: SLOT,
+    borderRadius: SLOT / 2,
+    backgroundColor: colors.white,
+    alignItems: "center",
+    justifyContent: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.25,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 3,
+  },
   stampedReward: { borderWidth: 2, borderColor: colors.gold },
   empty: {
     width: SLOT,
     height: SLOT,
     borderRadius: SLOT / 2,
-    borderWidth: 1.5,
-    borderStyle: "dashed",
-    borderColor: "rgba(255,255,255,0.45)",
+    backgroundColor: "rgba(10,16,40,0.28)",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.1)",
     alignItems: "center",
     justifyContent: "center",
   },
-  emptyNext: { borderStyle: "solid", borderColor: colors.white, backgroundColor: "rgba(255,255,255,0.12)" },
-  emptyReward: { borderStyle: "solid", borderColor: colors.gold, backgroundColor: "rgba(197,160,89,0.22)" },
-  emptyNum: { color: "rgba(255,255,255,0.6)", fontWeight: "700" },
-  prize: { position: "absolute", overflow: "hidden", alignItems: "center", borderWidth: 3, borderColor: "rgba(255,255,255,0.85)" },
-  prizeReady: { borderWidth: 4, borderColor: colors.gold },
-  prizeTag: { position: "absolute", bottom: 14, backgroundColor: colors.gold, paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill },
-  prizeTagText: { color: colors.navy, fontSize: 11, fontWeight: "800", letterSpacing: 1 },
-  headline: { color: colors.white, fontSize: 20, fontWeight: "700", textAlign: "center", marginTop: space.lg },
-  member: { color: "rgba(255,255,255,0.7)", fontSize: 12, fontWeight: "600", letterSpacing: 1.2, textAlign: "center", marginTop: space.xs },
-  key: { width: "100%", aspectRatio: 908 / 95, opacity: 0.22, marginTop: space.lg },
+  emptyNext: { borderWidth: 1.5, borderColor: "rgba(255,255,255,0.75)" },
+  emptyReward: { borderWidth: 1.5, borderColor: colors.gold, backgroundColor: "rgba(197,160,89,0.18)" },
+  footer: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginTop: space.xl,
+    paddingTop: space.lg,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: "rgba(255,255,255,0.22)",
+  },
+  count: { fontSize: 22, fontWeight: "600", color: colors.white },
+  countOf: { fontSize: 15, fontWeight: "500", color: "rgba(255,255,255,0.7)" },
+  prize: { flexDirection: "row", alignItems: "center", gap: 6 },
+  prizeText: { fontSize: 13, fontWeight: "600", color: colors.gold },
 });

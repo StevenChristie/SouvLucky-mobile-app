@@ -180,7 +180,7 @@ export default function StaffScannerScreen() {
             )}
 
             <Button
-              label={full ? "Card full — redeem below" : "Add a stamp"}
+              label={full ? "Card full: redeem below" : "Add a stamp"}
               icon="eye"
               disabled={busy || full}
               onPress={() => run("staff_add_stamp", {}, "Stamp added")}

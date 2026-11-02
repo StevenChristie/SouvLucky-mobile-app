@@ -25,7 +25,7 @@ const SECTIONS: [title: string, body: string][] = [
   ],
   [
     "Rewards",
-    "• Welcome gift: one free gyro for new members, once per person.\n• Full card: ten evil eyes earn a free gyro; your card then starts again.\n• Birthday treat: if you've added your birthday, you'll receive a free baklava with any purchase, valid for 7 days from your birthday.\n\nRewards are redeemed in store by a staff member scanning your member pass. Rewards have no cash value and can't be exchanged, transferred or sold.",
+    "• Welcome gift: one free gyro for new members, once per person.\n• Full card: ten evil eyes earn a free gyro; your card then starts again.\n• Birthday treat: if you've added your birthday, you'll receive a free baklava with any purchase, valid for 7 days from your birthday. A birthday added after you join earns its first treat once it has been saved for 30 days.\n\nRewards are redeemed in store by a staff member scanning your member pass. Rewards have no cash value and can't be exchanged, transferred or sold.",
   ],
   [
     "Fair use",
@@ -117,7 +117,7 @@ const styles = StyleSheet.create({
     color: colors.accent,
     textAlign: "center",
     lineHeight: 26,
-    fontWeight: "800",
+    fontWeight: "600",
     overflow: "hidden",
   },
   footer: {
