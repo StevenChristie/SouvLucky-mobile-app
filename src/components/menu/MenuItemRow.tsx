@@ -80,6 +80,6 @@ const styles = StyleSheet.create({
   desc: { fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 2 },
   footer: { flexDirection: "row", alignItems: "center", gap: space.sm, marginTop: 4 },
   price: { fontSize: 15, fontWeight: "500", color: colors.inkSoft },
-  badge: { borderWidth: 1, borderColor: colors.line, paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.pill },
-  badgeText: { fontSize: 11, fontWeight: "500", color: colors.muted },
+  badge: { borderWidth: 1, borderColor: colors.gold, paddingHorizontal: 7, paddingVertical: 1, borderRadius: radius.pill },
+  badgeText: { fontSize: 11, fontWeight: "500", color: colors.gold },
 });

@@ -1,12 +1,12 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View, type NativeScrollEvent, type NativeSyntheticEvent, type ScrollViewInstance } from "react-native";
 import Animated, { FadeIn, LinearTransition } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { MenuItemRow } from "@/components/menu/MenuItemRow";
-import { DishCarousel } from "@/components/menu/DishCarousel";
+import { DishCard, DishCarousel } from "@/components/menu/DishCarousel";
 import { MENU, POPULAR, type MenuItem } from "@/data/menu";
 import { haptic } from "@/lib/haptics";
 import { useTabBarSpace } from "@/lib/layout";
@@ -16,6 +16,8 @@ import { colors, radius, space, type } from "@/theme";
 const MASCOT = require("@assets/images/brand/mascot.png");
 const CHIP_BAR_HEIGHT = 58;
 const POPULAR_ID = "popular";
+/** Categories shown as a grid of photo cards; the rest are compact rows. */
+const PHOTO_GRID = new Set(["gyros", "platters"]);
 
 type Section = { id: string; title: string; desc?: string; items: MenuItem[] };
 
@@ -23,6 +25,7 @@ export default function MenuScreen() {
   const insets = useSafeAreaInsets();
   const bottomSpace = useTabBarSpace();
   const { favourites } = useSession();
+  const gridCardWidth = (useWindowDimensions().width - space.xl * 2 - space.md) / 2;
 
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
@@ -169,6 +172,12 @@ export default function MenuScreen() {
               <View style={styles.bleed}>
                 <DishCarousel items={s.items} />
               </View>
+            ) : PHOTO_GRID.has(s.id) ? (
+              <View style={styles.grid}>
+                {s.items.map((item) => (
+                  <DishCard key={item.id} item={item} width={gridCardWidth} />
+                ))}
+              </View>
             ) : (
               s.items.map((item) => <MenuItemRow key={item.id} item={item} />)
             )}
@@ -238,5 +247,6 @@ const styles = StyleSheet.create({
   sectionHeader: { marginBottom: space.xs },
   sectionDesc: { marginBottom: space.xs },
   bleed: { marginHorizontal: -space.xl, marginTop: space.sm },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: space.md, marginTop: space.sm },
   empty: { alignItems: "center", paddingHorizontal: space.xxl, paddingTop: space.xxl },
 });

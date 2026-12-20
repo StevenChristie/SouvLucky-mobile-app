@@ -17,17 +17,18 @@ export function DishCarousel({ items, onSelect = openDish }: { items: MenuItem[]
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row}>
       {items.map((item) => (
-        <Card key={item.id} item={item} onSelect={onSelect} />
+        <DishCard key={item.id} item={item} onSelect={onSelect} />
       ))}
     </ScrollView>
   );
 }
 
-function Card({ item, onSelect }: { item: MenuItem; onSelect: (id: string) => void }) {
+/** A dish as a photo card. Tapping it opens the dish, unless `onSelect` handles it. */
+export function DishCard({ item, onSelect = openDish, width = 210 }: { item: MenuItem; onSelect?: (id: string) => void; width?: number }) {
   return (
     <View>
       <Pressable
-        style={({ pressed }) => [styles.card, pressed && styles.pressed]}
+        style={({ pressed }) => [styles.card, { width }, pressed && styles.pressed]}
         onPress={() => onSelect(item.id)}
         accessibilityRole="button"
         accessibilityLabel={`${item.name}, ${formatPrice(item.price)}`}
@@ -53,7 +54,7 @@ function Card({ item, onSelect }: { item: MenuItem; onSelect: (id: string) => vo
 const styles = StyleSheet.create({
   // Bleeds to the screen edges while the first and last cards line up with the page padding.
   row: { gap: space.md, paddingHorizontal: space.xl, paddingTop: space.xs },
-  card: { width: 210, borderRadius: radius.md, backgroundColor: colors.surface, overflow: "hidden" },
+  card: { borderRadius: radius.md, backgroundColor: colors.surface, overflow: "hidden" },
   pressed: { opacity: 0.7 },
   photo: { height: 140, backgroundColor: colors.skySoft, alignItems: "center", justifyContent: "center" },
   body: { padding: space.md },

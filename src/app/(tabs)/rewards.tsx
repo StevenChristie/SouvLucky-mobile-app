@@ -3,7 +3,7 @@ import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
+import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -13,10 +13,12 @@ import { StampCard } from "@/components/StampCard";
 import { Button } from "@/components/ui/Button";
 import { PressableScale } from "@/components/ui/PressableScale";
 import { useTabBarSpace } from "@/lib/layout";
-import { STAMPS_PER_CARD, useSession, type Reward } from "@/lib/session";
+import { REWARD_LABEL, STAMPS_PER_CARD, useSession, type Reward } from "@/lib/session";
 import { colors, fonts, radius, space, type } from "@/theme";
 
 const GYRO = require("@assets/images/menu/gyro.jpg");
+/** Width of the half-circles cut into each side of a reward ticket. */
+const NOTCH = 20;
 
 const STEPS = [
   { title: "Order at either branch", detail: "Parkmore or Prison Break Market" },
@@ -24,13 +26,18 @@ const STEPS = [
   { title: "Collect an evil eye", detail: "Ten fill your card, and the next gyro is on us" },
 ];
 
-const REWARD_LABEL: Record<Reward["kind"], string> = { welcome: "Welcome gift", birthday: "Birthday treat", card: "Card complete" };
 
 export default function RewardsScreen() {
   const insets = useSafeAreaInsets();
   const bottomSpace = useTabBarSpace();
   const { width } = useWindowDimensions();
-  const { member, stamps, rewards, cardsCompleted } = useSession();
+  const { member, stamps, rewards, cardsCompleted, refresh } = useSession();
+  const [refreshing, setRefreshing] = useState(false);
+  const onRefresh = async () => {
+    setRefreshing(true);
+    await refresh().catch(() => {});
+    setRefreshing(false);
+  };
   const full = stamps >= STAMPS_PER_CARD;
   // One reward fills the width; more scroll sideways with the next one peeking in.
   const rewardWidth = rewards.length === 1 ? width - space.xl * 2 : Math.min(width * 0.7, 300);
@@ -45,7 +52,11 @@ export default function RewardsScreen() {
 
   return (
     <View style={styles.root}>
-      <ScrollView contentContainerStyle={{ paddingTop: insets.top + space.md, paddingBottom: bottomSpace }} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        contentContainerStyle={{ paddingTop: insets.top + space.md, paddingBottom: bottomSpace }}
+        showsVerticalScrollIndicator={false}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.accent} progressViewOffset={insets.top} />}
+      >
         <View style={[styles.pad, styles.header]}>
           <Text style={type.hero}>Rewards</Text>
           <DevRewardsButton />
@@ -74,6 +85,9 @@ export default function RewardsScreen() {
               <Text style={styles.countBadgeText}>{rewards.length}</Text>
             </View>
           )}
+          <Pressable style={styles.history} onPress={() => router.push("/activity")} hitSlop={8} accessibilityRole="button">
+            <Text style={styles.historyText}>History</Text>
+          </Pressable>
         </View>
         {rewards.length > 0 ? (
           <ScrollView
@@ -156,12 +170,22 @@ function RewardCard({ reward, width }: { reward: Reward; width: number }) {
           <Text style={styles.rewardTagText}>{REWARD_LABEL[reward.kind]}</Text>
         </View>
       </View>
+      {/* The tear line of a ticket: a notch on each side and a row of dashes. */}
+      <View style={styles.seam}>
+        <View style={[styles.notch, { left: -NOTCH / 2 }]} />
+        <View style={styles.dashes}>
+          {Array.from({ length: 20 }, (_, i) => (
+            <View key={i} style={styles.dash} />
+          ))}
+        </View>
+        <View style={[styles.notch, { right: -NOTCH / 2 }]} />
+      </View>
       <View style={styles.rewardBody}>
         <View style={{ flex: 1 }}>
           <Text style={styles.rewardTitle} numberOfLines={1}>
             {reward.title}
           </Text>
-          <Text style={[type.caption, { marginTop: 2 }]} numberOfLines={1}>
+          <Text style={[type.caption, styles.rewardValidity]} numberOfLines={1}>
             {validity}
           </Text>
         </View>
@@ -181,12 +205,19 @@ const styles = StyleSheet.create({
   countBadge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, backgroundColor: colors.gold, alignItems: "center", justifyContent: "center" },
   countBadgeText: { fontSize: 12, fontWeight: "600", color: colors.navy },
 
-  reward: { backgroundColor: colors.surface, borderRadius: radius.md, overflow: "hidden" },
+  reward: { backgroundColor: colors.paper, borderRadius: radius.md, overflow: "hidden" },
+  seam: { height: 0, zIndex: 1 },
+  notch: { position: "absolute", top: -NOTCH / 2, width: NOTCH, height: NOTCH, borderRadius: NOTCH / 2, backgroundColor: colors.background },
+  dashes: { position: "absolute", top: 0, left: NOTCH, right: NOTCH, flexDirection: "row", justifyContent: "space-between" },
+  dash: { width: 6, height: 2, borderRadius: 1, backgroundColor: "rgba(29,42,87,0.25)" },
+  history: { marginLeft: "auto" },
+  historyText: { fontSize: 15, fontWeight: "600", color: colors.accent },
   rewardArt: { height: 132, alignItems: "center", justifyContent: "center", overflow: "hidden" },
   rewardTag: { position: "absolute", top: space.md, left: space.md, backgroundColor: "rgba(16,26,56,0.85)", borderRadius: radius.pill, paddingHorizontal: 10, paddingVertical: 5 },
   rewardTagText: { ...type.eyebrow, fontSize: 10, color: colors.gold },
   rewardBody: { flexDirection: "row", alignItems: "center", gap: space.md, padding: space.lg },
-  rewardTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: colors.ink },
+  rewardTitle: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: colors.navy },
+  rewardValidity: { marginTop: 2, color: colors.paperMuted },
   useButton: { backgroundColor: colors.gold, borderRadius: radius.pill, paddingHorizontal: 16, paddingVertical: 8 },
   useText: { fontSize: 14, fontWeight: "600", color: colors.navy },
 

@@ -1,24 +1,29 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, AppState, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { Easing, FadeIn, useAnimatedStyle, useSharedValue, withTiming, ZoomIn } from "react-native-reanimated";
 
 import { goBack } from "@/lib/navigation";
 import { Logo } from "@/components/brand/Decor";
+import { Confetti } from "@/components/Confetti";
 import { DevRewardsButton } from "@/components/DevRewardsPanel";
 import { QrCode } from "@/components/QrCode";
-import { CARD_GRADIENT } from "@/components/StampCard";
+import { CARD_GRADIENT, StampCard } from "@/components/StampCard";
 import { Button } from "@/components/ui/Button";
 import { haptic } from "@/lib/haptics";
-import { STAMPS_PER_CARD, useSession } from "@/lib/session";
+import { REWARD_LABEL, STAMPS_PER_CARD, useSession } from "@/lib/session";
 import { friendlyError, supabase } from "@/lib/supabase";
 import { colors, fonts, radius, space, type } from "@/theme";
 
 /** The QR refreshes well before the server-side code expires (2 minutes). */
 const REFRESH_MS = 50_000;
 
-type Celebration = { title: string; body: string } | null;
+/** `stamps` set: a stamp just landed (the stamp moment). Otherwise a reward was used. */
+type Celebration = { title: string; body: string; stamps?: number } | null;
+/** How long each celebration stays before returning to Rewards: the stamp moment needs time for the drop. */
+const STAMP_MOMENT_MS = 3800;
+const REWARD_USED_MS = 2600;
 
 export default function MemberPassScreen() {
   const { member, stamps, rewards } = useSession();
@@ -42,9 +47,12 @@ export default function MemberPassScreen() {
   useEffect(() => {
     const first = setTimeout(refresh, 0);
     const every = setInterval(refresh, REFRESH_MS);
+    // Timers stop while the app is in the background, so the code on screen may have expired by the time it's back.
+    const appState = AppState.addEventListener("change", (state) => state === "active" && refresh());
     return () => {
       clearTimeout(first);
       clearInterval(every);
+      appState.remove();
     };
   }, [refresh]);
 
@@ -54,10 +62,11 @@ export default function MemberPassScreen() {
     const before = prev.current;
     const usedReward = before.rewardIds.find((id) => !rewards.some((r) => r.id === id));
     if (stamps > before.stamps) {
-      haptic.success();
+      // The haptic waits for the eye to land on the card.
       setCelebration({
-        title: "Evil eye added!",
-        body: stamps >= STAMPS_PER_CARD ? "Your card is full, so your next gyro is free." : `${stamps} of ${STAMPS_PER_CARD} collected`,
+        title: stamps >= STAMPS_PER_CARD ? "Card complete!" : "Evil eye added!",
+        body: stamps >= STAMPS_PER_CARD ? "Your next gyro is on us." : `${stamps} of ${STAMPS_PER_CARD} collected`,
+        stamps,
       });
     } else if (usedReward) {
       haptic.success();
@@ -68,11 +77,13 @@ export default function MemberPassScreen() {
 
   useEffect(() => {
     if (!celebration) return;
-    const t = setTimeout(() => goBack("/rewards"), 2600);
+    const t = setTimeout(() => goBack("/rewards"), celebration.stamps === undefined ? REWARD_USED_MS : STAMP_MOMENT_MS);
     return () => clearTimeout(t);
   }, [celebration]);
 
   const timerStyle = useAnimatedStyle(() => ({ width: `${timer.value * 100}%` }));
+
+  if (celebration?.stamps !== undefined) return <StampMoment title={celebration.title} body={celebration.body} stamps={celebration.stamps} />;
 
   if (celebration) {
     return (
@@ -145,7 +156,7 @@ export default function MemberPassScreen() {
                   <Ionicons name={r.kind === "birthday" ? "gift" : "star"} size={16} color={colors.navy} />
                 </View>
                 <Text style={[styles.rewardTitle, { flex: 1 }]}>{r.title}</Text>
-                <Text style={type.caption}>{r.kind === "welcome" ? "Welcome gift" : r.kind === "birthday" ? "Birthday treat" : "Card complete"}</Text>
+                <Text style={type.caption}>{REWARD_LABEL[r.kind]}</Text>
               </View>
             ))}
           </View>
@@ -157,9 +168,39 @@ export default function MemberPassScreen() {
   );
 }
 
+/** The stamp moment: the card appears, the new eye comes down onto it, then the news. Confetti when it fills the card. */
+function StampMoment({ title, body, stamps }: { title: string; body: string; stamps: number }) {
+  const [landed, setLanded] = useState(false);
+  return (
+    <View style={styles.center}>
+      <Animated.View entering={FadeIn.duration(250)} style={{ alignSelf: "stretch" }}>
+        <StampCard
+          stamps={stamps}
+          dropLast
+          onLanded={() => {
+            haptic.success();
+            setLanded(true);
+          }}
+        />
+      </Animated.View>
+      {/* Space kept for the text, so the card doesn't move when it appears. */}
+      <View style={styles.momentText}>
+        {landed && (
+          <Animated.View entering={FadeIn.duration(300)}>
+            <Text style={[type.title, styles.textCenter]}>{title}</Text>
+            <Text style={[type.body, styles.textCenter, { marginTop: space.xs }]}>{body}</Text>
+          </Animated.View>
+        )}
+      </View>
+      {landed && stamps >= STAMPS_PER_CARD && <Confetti />}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   root: { padding: space.xl, paddingTop: space.xxl, paddingBottom: space.xxl * 2 },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: space.xl },
+  momentText: { minHeight: 90, marginTop: space.xl, alignSelf: "stretch" },
   textCenter: { textAlign: "center" },
   top: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   pass: {

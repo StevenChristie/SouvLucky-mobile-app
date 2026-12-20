@@ -21,8 +21,6 @@ export type Member = {
   /** Agreed to receive news, events and offers by email (POPIA: must be opt-in). */
   marketingOptIn: boolean;
   isStaff: boolean;
-  /** Profile photo — kept on this device only. */
-  avatar: string | null;
 };
 
 export type Reward = {
@@ -32,6 +30,9 @@ export type Reward = {
   details: string | null;
   expiresAt: string | null;
 };
+
+/** What each kind of reward is called on cards and lists. */
+export const REWARD_LABEL: Record<Reward["kind"], string> = { welcome: "Welcome gift", birthday: "Birthday treat", card: "Card complete" };
 
 /** Made-up loyalty card data for testing the rewards screens in development (see DevRewardsPanel). */
 export type CardPreview = { stamps: number; cardsCompleted: number; rewards: Reward[] };
@@ -61,9 +62,13 @@ type ProfileRow = {
 };
 
 /** `welcomed`: members who have already seen the welcome celebration on this device. */
-type Local = { favourites: string[]; avatars: Record<string, string>; welcomed?: Record<string, boolean> };
+type Local = { favourites: string[]; welcomed?: Record<string, boolean> };
 const LOCAL_KEY = "@souvlucky/local/v1";
 const NO_REWARDS: Reward[] = [];
+
+/** The member's card as last loaded, kept on the phone so the app still opens signed in when offline. */
+type SavedAccount = { profile: ProfileRow; rewards: Reward[] };
+const ACCOUNT_KEY = "@souvlucky/account/v1";
 
 type Session = {
   /** The saved login and profile have been checked — safe to decide which screen to show. */
@@ -84,13 +89,19 @@ type Session = {
   signIn: (email: string, password: string) => Promise<void>;
   /** Sends the "confirm your email" message again. */
   resendConfirmation: (email: string) => Promise<void>;
+  /** Confirms a new account with the code from the email, which signs them in. */
+  confirmEmail: (email: string, code: string) => Promise<void>;
+  /** Emails a code for setting a new password. */
+  sendPasswordReset: (email: string) => Promise<void>;
+  /** Signs in with the emailed code and saves the new password. `saved: false` if they're signed in but the password wasn't saved. */
+  resetPassword: (email: string, code: string, password: string) => Promise<{ saved: boolean }>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   updateProfile: (patch: { name?: string; birthday?: Birthday | null; marketingOptIn?: boolean }) => Promise<void>;
-  setAvatar: (uri: string | null) => void;
+  /** Reloads the card and rewards, for pull-to-refresh. */
+  refresh: () => Promise<void>;
   toggleFavourite: (itemId: string) => void;
   dismissJustJoined: () => void;
-  refresh: () => Promise<void>;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -99,7 +110,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [auth, setAuth] = useState<AuthSession | null>(null);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [rewards, setRewards] = useState<Reward[]>([]);
-  const [local, setLocal] = useState<Local>({ favourites: [], avatars: {} });
+  const [local, setLocal] = useState<Local>({ favourites: [] });
   const [localReady, setLocalReady] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [isNewMember, setIsNewMember] = useState(false);
@@ -109,7 +120,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   // ── Local (device-only) data ──
   useEffect(() => {
     AsyncStorage.getItem(LOCAL_KEY)
-      .then((raw) => raw && setLocal({ favourites: [], avatars: {}, ...JSON.parse(raw) }))
+      .then((raw) => raw && setLocal({ favourites: [], ...JSON.parse(raw) }))
       .catch(() => {})
       .finally(() => setLocalReady(true));
   }, []);
@@ -128,12 +139,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loadRewards = useCallback(async (uid: string) => {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("rewards")
       .select("id, kind, title, details, expires_at")
       .eq("user_id", uid)
       .is("redeemed_at", null)
       .order("created_at");
+    // Offline or failed: keep what's showing.
+    if (error) return;
     const now = Date.now();
     setRewards(
       (data ?? [])
@@ -148,6 +161,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       if (p.error) throw p.error;
       if (!p.data) {
         // The account was deleted (say from another phone): sign out instead of leaving them stuck.
+        AsyncStorage.removeItem(ACCOUNT_KEY).catch(() => {});
         await supabase.auth.signOut();
         throw new Error("We couldn't find your SouvLucky account. Join again, or contact us if you think this is a mistake.");
       }
@@ -171,8 +185,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!userId) return;
+    let alive = true;
     const reload = () => load(userId).catch((e) => console.warn("Could not load your SouvLucky account", e));
-    reload().finally(() => setHydrated(true));
+    // The copy saved on this phone shows straight away (and is all there is when offline); the live data replaces it.
+    AsyncStorage.getItem(ACCOUNT_KEY)
+      .then((raw) => (raw ? (JSON.parse(raw) as SavedAccount) : null))
+      .catch(() => null)
+      .then((saved) => {
+        if (!alive) return;
+        if (saved?.profile.id === userId) {
+          applyProfile(saved.profile);
+          setRewards(saved.rewards);
+          setHydrated(true);
+        }
+        reload().finally(() => setHydrated(true));
+      });
 
     // Live updates: staff stamping the card or redeeming a reward shows up instantly. A profile change
     // carries the whole new row, so it's applied as is; reward changes reload just the rewards.
@@ -191,10 +218,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     registerForPushNotifications(userId).catch((e) => console.warn("Push notifications unavailable", e));
 
     return () => {
+      alive = false;
       supabase.removeChannel(channel);
       appState.remove();
     };
   }, [userId, load, applyProfile, loadRewards]);
+
+  useEffect(() => {
+    if (!profile || profile.id !== userId) return;
+    const saved: SavedAccount = { profile, rewards };
+    AsyncStorage.setItem(ACCOUNT_KEY, JSON.stringify(saved)).catch(() => {});
+  }, [profile, rewards, userId]);
 
   // ── Actions ──
   const actions = useMemo(
@@ -228,6 +262,22 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         const { error } = await supabase.auth.resend({ type: "signup", email: email.trim().toLowerCase() });
         if (error) throw error;
       },
+      confirmEmail: async (email: string, code: string) => {
+        const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: "signup" });
+        if (error) throw error;
+      },
+      sendPasswordReset: async (email: string) => {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase());
+        if (error) throw error;
+      },
+      resetPassword: async (email: string, code: string, password: string) => {
+        const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: "recovery" });
+        if (error) throw error;
+        // The code has signed them in; from here a failure can't be shown on the reset screen, so it's reported instead of thrown.
+        const { error: saveError } = await supabase.auth.updateUser({ password });
+        if (saveError) console.warn("Could not save the new password", saveError);
+        return { saved: !saveError };
+      },
       signIn: async (email: string, password: string) => {
         const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
         if (error) throw error;
@@ -239,11 +289,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         // While still signed in, so this phone stops getting the member's notifications.
         await unregisterPushNotifications().catch((e) => console.warn("Could not unregister push notifications", e));
         await supabase.auth.signOut();
+        AsyncStorage.removeItem(ACCOUNT_KEY).catch(() => {});
         setPreview(null);
       },
       deleteAccount: async () => {
         const { error } = await supabase.rpc("delete_my_account");
         if (error) throw error;
+        AsyncStorage.removeItem(ACCOUNT_KEY).catch(() => {});
         await supabase.auth.signOut();
       },
       updateProfile: async (patch: { name?: string; birthday?: Birthday | null; marketingOptIn?: boolean }) => {
@@ -265,28 +317,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [load, applyProfile, userId],
   );
 
-  const setAvatar = useCallback(
-    (uri: string | null) => {
-      if (!userId) return;
-      saveLocal((l) => {
-        const avatars = { ...l.avatars };
-        if (uri) avatars[userId] = uri;
-        else delete avatars[userId];
-        return { ...l, avatars };
-      });
-    },
-    [userId, saveLocal],
-  );
+  const refresh = useCallback(async () => {
+    if (userId) await load(userId);
+  }, [userId, load]);
 
   const toggleFavourite = useCallback(
     (id: string) =>
       saveLocal((l) => ({ ...l, favourites: l.favourites.includes(id) ? l.favourites.filter((f) => f !== id) : [...l.favourites, id] })),
     [saveLocal],
   );
-
-  const refresh = useCallback(async () => {
-    if (userId) await load(userId);
-  }, [userId, load]);
 
   // Data from a previous login is ignored as soon as the user signs out or switches account.
   const current = profile && profile.id === userId ? profile : null;
@@ -313,9 +352,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
             : null,
         marketingOptIn: current.marketing_opt_in,
         isStaff: current.is_staff,
-        avatar: local.avatars[current.id] ?? null,
       },
-    [current, local.avatars],
+    [current],
   );
 
   const value = useMemo<Session>(
@@ -331,11 +369,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       justJoined,
       dismissJustJoined,
       ...actions,
-      setAvatar,
       toggleFavourite,
       refresh,
     }),
-    [hydrated, localReady, member, current, currentRewards, preview, local.favourites, justJoined, dismissJustJoined, actions, setAvatar, toggleFavourite, refresh],
+    [hydrated, localReady, member, current, currentRewards, preview, local.favourites, justJoined, dismissJustJoined, actions, toggleFavourite, refresh],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

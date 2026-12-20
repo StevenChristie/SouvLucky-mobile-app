@@ -33,6 +33,7 @@ export default function AccountScreen() {
   /** The email choice being saved. Shown straight away: a switch waiting for the server snaps back, which invites repeat taps. */
   const [savingMarketing, setSavingMarketing] = useState<boolean | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [birthdayError, setBirthdayError] = useState<string | null>(null);
 
   if (!member) return null;
 
@@ -40,16 +41,16 @@ export default function AccountScreen() {
 
   const saveBirthday = async () => {
     if (!birthday) {
-      setError("Please enter a valid date of birth (DD / MM / YYYY)");
+      setBirthdayError("Please enter a valid date of birth (DD / MM / YYYY)");
       return;
     }
     setSaving(true);
     try {
       await updateProfile({ birthday });
       haptic.success();
-      setError(null);
+      setBirthdayError(null);
     } catch (e) {
-      setError(friendlyError(e));
+      setBirthdayError(friendlyError(e));
     } finally {
       setSaving(false);
     }
@@ -90,6 +91,7 @@ export default function AccountScreen() {
             onChangeDay={setDay}
             onChangeMonth={setMonth}
             onChangeYear={setYear}
+            error={birthdayError ?? undefined}
             hint="Add your birthday for a free baklava every year, starting 30 days after you add it. It can't be changed later."
           />
           <Button label={saving ? "Saving…" : "Save birthday"} variant="secondary" disabled={saving || !day || !month || year.length !== 4} onPress={saveBirthday} />
@@ -134,10 +136,13 @@ export default function AccountScreen() {
       {error && <Text style={styles.error}>{error}</Text>}
 
       <View style={[styles.group, { marginTop: space.xxl }]}>
+        <Row icon="time-outline" label="Activity" onPress={() => router.push("/activity")} />
+        <Row icon="document-text-outline" label="Terms of Use" onPress={() => router.push("/terms")} divider />
         <Row
           icon="log-out-outline"
           label="Sign out"
           chevron={false}
+          divider
           onPress={() => confirmAction("Sign out?", "Your evil eyes and rewards are saved to your account. Sign back in any time with your email.", "Sign out", signOut)}
         />
       </View>

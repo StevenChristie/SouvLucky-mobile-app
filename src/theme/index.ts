@@ -23,6 +23,9 @@ export const colors = {
   sky: "#90C0E0",
   /** Tinted backgrounds for pills and icon circles. */
   skySoft: "rgba(142, 193, 242, 0.14)",
+  /** The splash's paper: a light surface for vouchers and news cards, with navy text on top. */
+  paper: "#F2ECE0",
+  paperMuted: "#5C668A",
   gold: "#C5A059",
   goldSoft: "rgba(197, 160, 89, 0.16)",
   olive: "#7A9A56",
@@ -41,7 +44,7 @@ export const fonts = {
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
 /** `md` for cards and buttons, `lg` for hero photos and the loyalty card. */
-export const radius = { sm: 10, md: 16, lg: 22, xl: 28, pill: 999 } as const;
+export const radius = { md: 16, lg: 22, xl: 28, pill: 999 } as const;
 
 /**
  * Didot for page and dish titles only; everything else is the system font in three weights

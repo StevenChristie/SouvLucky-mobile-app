@@ -31,7 +31,9 @@ if (Platform.OS !== "web") {
 /** Turns a Supabase/Postgres error into a sentence suitable for showing to people. */
 export function friendlyError(error: unknown): string {
   const message = (error as { message?: string } | null)?.message ?? String(error);
-  if (/rate limit/i.test(message)) return "Too many attempts. Please wait a minute and try again.";
+  if (/rate limit|only request this after/i.test(message)) return "Too many attempts. Please wait a minute and try again.";
+  if (/token has expired|otp.*(expired|invalid)|expired or is invalid/i.test(message)) return "That code is wrong or has expired. Check it, or send a new one.";
+  if (/different from the old password/i.test(message)) return "That's your current password. Please choose a new one.";
   if (/invalid login credentials/i.test(message)) return "That email and password don't match. Check them and try again.";
   if (/already registered|already been registered/i.test(message)) return "There's already an account with that email. Tap “Sign in” instead.";
   if (/email not confirmed/i.test(message)) return "Please confirm your email first. Tap the link in the email we sent you.";

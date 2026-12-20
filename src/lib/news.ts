@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { DEFAULT_POST_IMAGE, type Post } from "@/data/posts";
 import { supabase } from "./supabase";
@@ -40,23 +40,40 @@ async function fetchPosts() {
   return cache;
 }
 
-/** News & events feed from Supabase (published posts, newest first). */
+/** News & events feed from Supabase (published posts, newest first). `failed`: the last load didn't work; `reload` tries again. */
 export function useNews() {
   const [posts, setPosts] = useState<Post[]>(cache ?? []);
   const [loading, setLoading] = useState(cache === null);
+  const [failed, setFailed] = useState(false);
+  const alive = useRef(true);
+
+  const reload = useCallback(
+    () =>
+      fetchPosts()
+        .then((p) => {
+          if (!alive.current) return;
+          setPosts(p);
+          setFailed(false);
+        })
+        .catch((e) => {
+          console.warn("Could not load news", e);
+          if (alive.current) setFailed(true);
+        })
+        .finally(() => {
+          if (alive.current) setLoading(false);
+        }),
+    [],
+  );
 
   useEffect(() => {
-    let alive = true;
-    fetchPosts()
-      .then((p) => alive && setPosts(p))
-      .catch((e) => console.warn("Could not load news", e))
-      .finally(() => alive && setLoading(false));
+    alive.current = true;
+    reload();
     return () => {
-      alive = false;
+      alive.current = false;
     };
-  }, []);
+  }, [reload]);
 
-  return { posts, loading };
+  return { posts, loading, failed, reload };
 }
 
 export function usePost(id: string | undefined) {

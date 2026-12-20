@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useVideoPlayer, VideoView } from "expo-video";
@@ -22,6 +23,8 @@ const PLAY_GUARD_MS = 10000;
 const HOLD_MS = 800;
 /** If the first frame hasn't drawn by now, drop the native splash anyway (it's the same paper colour). */
 const NATIVE_SPLASH_FALLBACK_MS = 1500;
+/** Set once the intro has played on this phone. */
+const INTRO_SEEN_KEY = "@souvlucky/intro-seen";
 
 type Props = {
   /** Fonts and saved session are loaded — the app underneath can be revealed. */
@@ -29,7 +32,10 @@ type Props = {
   onFinish: () => void;
 };
 
-/** The launch video (logo, tagline and waves on paper), played once, muted, then faded into the app. Tap to skip. */
+/**
+ * The launch video (logo, tagline and waves on paper), muted, then faded into the app. It plays in full the
+ * first time the app is opened; after that it only covers loading. Tap to skip.
+ */
 export function Splash({ appReady, onFinish }: Props) {
   const [videoDone, setVideoDone] = useState(false);
   const nativeHidden = useRef(false);
@@ -85,6 +91,12 @@ export function Splash({ appReady, onFinish }: Props) {
       clearTimeout(hold);
     };
   }, [player, hideNativeSplash]);
+
+  useEffect(() => {
+    AsyncStorage.getItem(INTRO_SEEN_KEY)
+      .then((seen) => (seen ? setVideoDone(true) : AsyncStorage.setItem(INTRO_SEEN_KEY, "1")))
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (!videoDone || !appReady || leaving.current) return;

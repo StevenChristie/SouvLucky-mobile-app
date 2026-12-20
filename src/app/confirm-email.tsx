@@ -6,6 +6,7 @@ import Animated, { FadeInDown, ZoomIn } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { Button } from "@/components/ui/Button";
+import { Field } from "@/components/ui/Form";
 import { haptic } from "@/lib/haptics";
 import { clearPendingSignIn, getPendingSignIn } from "@/lib/pendingSignIn";
 import { useSession } from "@/lib/session";
@@ -17,10 +18,12 @@ const RESEND_AFTER_S = 60;
 export default function ConfirmEmailScreen() {
   const insets = useSafeAreaInsets();
   const { email = "" } = useLocalSearchParams<{ email: string }>();
-  const { signIn, resendConfirmation } = useSession();
+  const { signIn, resendConfirmation, confirmEmail } = useSession();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [wait, setWait] = useState(RESEND_AFTER_S);
+  const [code, setCode] = useState("");
+  const hasCode = code.length >= 6;
 
   useEffect(() => {
     if (wait <= 0) return;
@@ -52,6 +55,21 @@ export default function ConfirmEmailScreen() {
     }
   };
 
+  const confirmWithCode = async () => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await confirmEmail(email, code);
+      clearPendingSignIn();
+      haptic.success();
+      // Signed in — the navigator moves into the app by itself.
+    } catch (e) {
+      haptic.warn();
+      setMessage({ ok: false, text: friendlyError(e) });
+      setBusy(false);
+    }
+  };
+
   const resend = async () => {
     setMessage(null);
     try {
@@ -65,7 +83,7 @@ export default function ConfirmEmailScreen() {
   };
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + space.xl }} bounces={false}>
+    <ScrollView style={styles.root} contentContainerStyle={{ flexGrow: 1, paddingTop: insets.top + space.xl }} keyboardShouldPersistTaps="handled" bounces={false}>
       <Animated.View entering={FadeInDown.duration(500)} style={styles.content}>
         <Animated.View entering={ZoomIn.springify().damping(12).delay(150)} style={styles.icon}>
           <Ionicons name="mail-open-outline" size={44} color={colors.white} />
@@ -78,7 +96,7 @@ export default function ConfirmEmailScreen() {
         </Text>
 
         <View style={styles.steps}>
-          {["Open the email from SouvLucky", "Tap “Confirm your email”", "Come back here and tap the button below"].map((s, i) => (
+          {["Open the email from SouvLucky", "Type the code from it below", "Or tap the link in the email, then come back here"].map((s, i) => (
             <View key={s} style={styles.step}>
               <Text style={styles.stepNum}>{i + 1}</Text>
               <Text style={[type.body, { flex: 1 }]}>{s}</Text>
@@ -86,14 +104,27 @@ export default function ConfirmEmailScreen() {
           ))}
         </View>
 
+        <View style={styles.code}>
+          <Field
+            icon="keypad-outline"
+            placeholder="Code from the email"
+            value={code}
+            onChangeText={(v) => setCode(v.replace(/\D/g, ""))}
+            keyboardType="number-pad"
+            textContentType="oneTimeCode"
+            autoComplete="one-time-code"
+            maxLength={10}
+          />
+        </View>
+
         {message && (
           <Text style={[styles.message, { color: message.ok ? colors.olive : colors.danger }]}>{message.text}</Text>
         )}
 
         <Button
-          label={busy ? "Signing you in…" : "I've confirmed, sign me in"}
+          label={busy ? "Signing you in…" : hasCode ? "Confirm and sign in" : "I tapped the link, sign me in"}
           icon="checkmark-circle"
-          onPress={continueIn}
+          onPress={hasCode ? confirmWithCode : continueIn}
           disabled={busy}
           style={{ alignSelf: "stretch", marginTop: space.lg }}
         />
@@ -134,6 +165,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     overflow: "hidden",
   },
+  code: { alignSelf: "stretch", marginTop: space.lg },
   message: { textAlign: "center", marginTop: space.lg, fontSize: 14, fontWeight: "600" },
   link: { paddingVertical: space.md },
   linkText: { color: colors.accent, fontWeight: "700", fontSize: 15 },

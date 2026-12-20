@@ -16,7 +16,6 @@ export type MenuCategory = {
   title: string;
   /** A short line under the section heading. */
   desc?: string;
-  icon: string; // Ionicons name
   items: MenuItem[];
 };
 
@@ -65,7 +64,6 @@ export const MENU: MenuCategory[] = [
     id: "meze",
     title: "Meze & Dips",
     desc: "Small plates for sharing, or on the side.",
-    icon: "leaf-outline",
     items: [
       { id: "chips-medium", name: "Chips (Medium)", price: 47, desc: "Golden, crispy chips", image: img.chips, veg: true },
       { id: "zucchini-fries", name: "Zucchini Fries", price: 65, desc: "Crispy crumbed zucchini strips", image: img.zucchini, veg: true },
@@ -85,7 +83,6 @@ export const MENU: MenuCategory[] = [
     id: "gyros",
     title: "Gyros",
     desc: "Our most popular dish: a Greek-style wrap with your choice of filling.",
-    icon: "flame-outline",
     items: [
       { id: "lamb-gyro", name: "Lamb Gyro", price: 122, desc: PITA_FILLING, image: img.gyro, popular: true, combo: "lamb-combo" },
       { id: "beef-gyro", name: "Beef Gyro", price: 116, desc: PITA_FILLING, image: img.gyro, combo: "beef-combo" },
@@ -101,7 +98,6 @@ export const MENU: MenuCategory[] = [
     id: "combos",
     title: "Combos",
     desc: "Make any gyro a meal, with a soft drink of your choice.",
-    icon: "fast-food-outline",
     items: [
       { id: "lamb-combo", name: "Lamb Gyro Combo", price: 175, desc: COMBO, image: img.combo, popular: true },
       { id: "beef-combo", name: "Beef Gyro Combo", price: 170, desc: COMBO, image: img.combo },
@@ -116,7 +112,6 @@ export const MENU: MenuCategory[] = [
     id: "souvlaki",
     title: "Souvlaki Meals",
     desc: "Marinated meat or chicken, grilled on a skewer.",
-    icon: "restaurant-outline",
     items: [
       { id: "lamb-souvlaki-meal", name: "Lamb Souvlaki Meal", price: 182, desc: MEAL, image: img.meal },
       { id: "beef-souvlaki-meal", name: "Beef Souvlaki Meal", price: 199, desc: MEAL, image: img.meal, popular: true },
@@ -128,7 +123,6 @@ export const MENU: MenuCategory[] = [
     id: "sticks",
     title: "Sticks",
     desc: "Build your own, one stick at a time. Add a dip or pita from Meze & Dips.",
-    icon: "remove-outline",
     items: [
       { id: "lamb-stick", name: "Lamb Stick (Single)", price: 74, desc: STICK, image: img.stick },
       { id: "beef-stick", name: "Beef Stick (Single)", price: 83, desc: STICK, image: img.stick },
@@ -140,7 +134,6 @@ export const MENU: MenuCategory[] = [
     id: "calamari",
     title: "Calamari",
     desc: "Known in Greek as kalamarakia tiganita: little fried squid.",
-    icon: "water-outline",
     items: [
       { id: "calamari-tubes-chips", name: "Calamari Tubes", price: 183, desc: WITH_SIDE, image: img.calamari },
       { id: "calamari-tubes-plain", name: "Calamari Tubes, Plain", price: 152, desc: PLAIN, image: img.calamari },
@@ -153,7 +146,6 @@ export const MENU: MenuCategory[] = [
     id: "platters",
     title: "Platters",
     desc: "Our famous platters serve 2 or more. Great for house or office parties.",
-    icon: "people-outline",
     items: [
       { id: "gyro-platter", name: "Gyro Platter", price: 390, desc: "2 mini lamb gyros, 2 mini chicken gyros, halloumi, chips and a side salad", image: img.gyroPlatter, popular: true },
       { id: "meat-platter", name: "Meat Platter", price: 475, desc: "Lamb strips, halloumi, 4 mini pork or chicken souvlaki sticks, chicken strips, chips, pita and 2 dips", image: img.meatPlatter, popular: true },
@@ -164,7 +156,6 @@ export const MENU: MenuCategory[] = [
     id: "salads",
     title: "Salads",
     desc: "Every salad starts with our traditional Greek salad.",
-    icon: "nutrition-outline",
     items: [
       { id: "greek-salad", name: "Traditional Greek Salad", price: 105, desc: "Tomato, cucumber, red onion, olives and feta", image: img.greekSalad, veg: true },
       { id: "chicken-salad", name: "Chicken Salad", price: 115, desc: "Our Greek salad topped with chicken" },
@@ -177,7 +168,6 @@ export const MENU: MenuCategory[] = [
     id: "kiddies",
     title: "Kiddies",
     desc: "Served with sweet chilli or tomato sauce.",
-    icon: "happy-outline",
     items: [
       { id: "chicken-strips-chips", name: "Chicken Strips & Chips", price: 110, desc: "Tender chicken strips in our signature batter, fried golden", image: img.chickenStrips },
       { id: "chicken-strips", name: "Chicken Strips Only", price: 80, desc: "Tender chicken strips in our signature batter, fried golden" },
@@ -187,7 +177,6 @@ export const MENU: MenuCategory[] = [
     id: "desserts",
     title: "Desserts",
     desc: "Authentic Greek desserts: flaky filo, rich nuts and sweet syrups.",
-    icon: "ice-cream-outline",
     items: [
       { id: "baklava", name: "Baklava", price: 61, desc: "Filo, walnuts and honey syrup", veg: true },
       { id: "kourambethes", name: "Kourambethes", price: 58, desc: "Butter almond shortbread", veg: true },

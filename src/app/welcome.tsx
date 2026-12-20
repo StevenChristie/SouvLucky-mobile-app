@@ -27,6 +27,8 @@ export default function WelcomeScreen() {
   // Arriving from the confirm-email screen pre-fills sign-in.
   const params = useLocalSearchParams<{ mode?: Mode; email?: string }>();
   const [mode, setMode] = useState<Mode>(params.mode === "signin" ? "signin" : "join");
+  /** Joining takes two short steps: account details, then birthday and terms. */
+  const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState("");
   const [email, setEmail] = useState(params.email ?? "");
   const [birthDay, setBirthDay] = useState("");
@@ -47,13 +49,21 @@ export default function WelcomeScreen() {
   const passwordOk = joining ? password.length >= 8 : password.length > 0;
   const birthday = parseBirthday(birthDay, birthMonth, birthYear);
   const birthdayOk = birthday !== undefined;
-  const valid = joining ? nameOk && emailOk && passwordOk && birthdayOk && agreed : emailOk && passwordOk;
+  const accountOk = nameOk && emailOk && passwordOk;
+  const firstStep = joining && step === 1;
+  const valid = firstStep ? accountOk : joining ? accountOk && birthdayOk && agreed : emailOk && passwordOk;
 
   const submit = async () => {
     setTouched(true);
     setServerError(null);
     if (!valid || sending) {
       haptic.warn();
+      return;
+    }
+    if (firstStep) {
+      haptic.select();
+      setTouched(false);
+      setStep(2);
       return;
     }
     setSending(true);
@@ -95,6 +105,7 @@ export default function WelcomeScreen() {
   const switchMode = () => {
     haptic.select();
     setMode(joining ? "signin" : "join");
+    setStep(1);
     setTouched(false);
     setServerError(null);
     setPassword("");
@@ -113,15 +124,25 @@ export default function WelcomeScreen() {
             <Logo width={220} />
           </Animated.View>
 
-          <Animated.View key={mode} entering={FadeIn.duration(300)}>
-            <Text style={[type.title, styles.center, { marginTop: space.lg }]}>{joining ? "Join the family" : "Welcome back"}</Text>
+          <Animated.View key={`${mode}-${step}`} entering={FadeIn.duration(300)}>
+            <Text style={[type.title, styles.center, { marginTop: space.lg }]}>{!joining ? "Welcome back" : firstStep ? "Join the family" : "Almost there"}</Text>
             <Text style={[type.body, styles.center, { marginTop: space.xs }]}>
-              {joining ? "Register today and your first gyro is on us." : "Sign in with your email and password."}
+              {!joining
+                ? "Sign in with your email and password."
+                : firstStep
+                  ? "Register today and your first gyro is on us."
+                  : "Add your birthday for a free treat every year, then agree to the terms."}
             </Text>
+            {joining && (
+              <View style={styles.steps} accessibilityLabel={`Step ${step} of 2`}>
+                <View style={[styles.stepDot, styles.stepDotOn]} />
+                <View style={[styles.stepDot, step === 2 && styles.stepDotOn]} />
+              </View>
+            )}
           </Animated.View>
 
           <Animated.View entering={FadeInDown.duration(600).delay(340)} style={{ marginTop: space.xl, gap: space.md }}>
-            {joining && (
+            {firstStep && (
               <Field
                 icon="person-outline"
                 placeholder="Your name"
@@ -135,34 +156,49 @@ export default function WelcomeScreen() {
                 onSubmitEditing={() => emailRef.current?.focus()}
               />
             )}
-            <Field
-              ref={emailRef}
-              icon="mail-outline"
-              placeholder="Email address"
-              value={email}
-              onChangeText={setEmail}
-              error={touched && !emailOk ? "Please enter a valid email" : undefined}
-              keyboardType="email-address"
-              textContentType="emailAddress"
-              autoComplete="email"
-              autoCapitalize="none"
-              autoCorrect={false}
-              returnKeyType="next"
-              onSubmitEditing={() => passwordRef.current?.focus()}
-            />
-            <PasswordField
-              ref={passwordRef}
-              placeholder={joining ? "Create a password (8+ characters)" : "Password"}
-              value={password}
-              onChangeText={setPassword}
-              error={touched && !passwordOk ? (joining ? "Please use at least 8 characters" : "Please enter your password") : undefined}
-              textContentType={joining ? "newPassword" : "password"}
-              autoComplete={joining ? "new-password" : "current-password"}
-              returnKeyType={joining ? "next" : "go"}
-              onSubmitEditing={joining ? undefined : submit}
-            />
+            {(!joining || firstStep) && (
+              <>
+                <Field
+                  ref={emailRef}
+                  icon="mail-outline"
+                  placeholder="Email address"
+                  value={email}
+                  onChangeText={setEmail}
+                  error={touched && !emailOk ? "Please enter a valid email" : undefined}
+                  keyboardType="email-address"
+                  textContentType="emailAddress"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  returnKeyType="next"
+                  onSubmitEditing={() => passwordRef.current?.focus()}
+                />
+                <PasswordField
+                  ref={passwordRef}
+                  placeholder={joining ? "Create a password (8+ characters)" : "Password"}
+                  value={password}
+                  onChangeText={setPassword}
+                  error={touched && !passwordOk ? (joining ? "Please use at least 8 characters" : "Please enter your password") : undefined}
+                  textContentType={joining ? "newPassword" : "password"}
+                  autoComplete={joining ? "new-password" : "current-password"}
+                  returnKeyType={joining ? "next" : "go"}
+                  onSubmitEditing={submit}
+                />
+              </>
+            )}
 
-            {joining && (
+            {!joining && (
+              <Pressable
+                onPress={() => router.push({ pathname: "/reset-password", params: { email: email.trim().toLowerCase() } })}
+                style={styles.forgot}
+                hitSlop={8}
+                accessibilityRole="button"
+              >
+                <Text style={styles.link}>Forgot password?</Text>
+              </Pressable>
+            )}
+
+            {joining && !firstStep && (
               <>
                 <BirthdayField
                   day={birthDay}
@@ -202,11 +238,23 @@ export default function WelcomeScreen() {
             {serverError && <Text style={styles.serverError}>{serverError}</Text>}
 
             <Button
-              label={sending ? (joining ? "Creating your account…" : "Signing in…") : joining ? "Join the family" : "Sign in"}
+              label={sending ? (joining ? "Creating your account…" : "Signing in…") : firstStep ? "Continue" : joining ? "Join the family" : "Sign in"}
               onPress={submit}
               disabled={sending}
               style={{ marginTop: space.sm, opacity: valid ? 1 : 0.6 }}
             />
+
+            {joining && !firstStep && (
+              <Button
+                label="Back"
+                variant="ghost"
+                onPress={() => {
+                  setTouched(false);
+                  setServerError(null);
+                  setStep(1);
+                }}
+              />
+            )}
 
             <Pressable onPress={switchMode} style={styles.switch} accessibilityRole="button">
               <Text style={styles.switchText}>
@@ -231,6 +279,10 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   link: { color: colors.accent, fontWeight: "700", textDecorationLine: "underline" },
   serverError: { color: colors.danger, fontSize: 14, textAlign: "center" },
+  forgot: { alignSelf: "flex-end" },
+  steps: { flexDirection: "row", justifyContent: "center", gap: 6, marginTop: space.md },
+  stepDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.track },
+  stepDotOn: { width: 18, backgroundColor: colors.gold },
   switch: { alignItems: "center", paddingVertical: space.sm },
   switchText: { fontSize: 14, color: colors.inkSoft },
   agreed: {

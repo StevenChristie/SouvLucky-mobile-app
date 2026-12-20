@@ -2,7 +2,9 @@ import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { LinearGradient } from "expo-linear-gradient";
 import { router } from "expo-router";
+import { useEffect } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withRepeat, withTiming } from "react-native-reanimated";
 
 import { PressableScale } from "@/components/ui/PressableScale";
 import { BRANCHES } from "@/data/locations";
@@ -40,8 +42,32 @@ export function NewsCard({ post, width }: { post: Post; width: number }) {
   );
 }
 
+/** A news card's outline while the feed loads: same size and shape, gently breathing. */
+export function NewsCardSkeleton({ width }: { width: number }) {
+  const pulse = useSharedValue(1);
+  useEffect(() => {
+    pulse.set(withRepeat(withTiming(0.45, { duration: 800, easing: Easing.inOut(Easing.quad) }), -1, true));
+    return () => cancelAnimation(pulse);
+  }, [pulse]);
+  const style = useAnimatedStyle(() => ({ opacity: pulse.value }));
+
+  return (
+    <View style={[styles.card, styles.skeletonCard, { width }]} accessibilityLabel="Loading news">
+      <Animated.View style={style}>
+        <View style={[styles.imageWrap, styles.skeletonBlock]} />
+        <View style={[styles.body, { gap: space.sm }]}>
+          <View style={[styles.skeletonBar, { width: "70%", height: 18 }]} />
+          <View style={[styles.skeletonBar, { width: "92%" }]} />
+          <View style={[styles.skeletonBar, { width: "55%" }]} />
+        </View>
+      </Animated.View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.md, backgroundColor: colors.surface, overflow: "hidden" },
+  card: { borderRadius: radius.md, backgroundColor: colors.paper, overflow: "hidden" },
+  skeletonCard: { backgroundColor: colors.surface },
   imageWrap: { height: 150, backgroundColor: colors.skySoft },
   datePill: {
     position: "absolute",
@@ -58,6 +84,8 @@ const styles = StyleSheet.create({
   dateText: { fontSize: 12, fontWeight: "600", color: colors.ink },
   branch: { ...type.eyebrow, position: "absolute", left: space.md, bottom: space.md, color: colors.white },
   body: { padding: space.lg },
-  title: { fontFamily: fonts.display, fontSize: 20, lineHeight: 24, color: colors.ink },
-  summary: { fontSize: 13, lineHeight: 18, color: colors.muted, marginTop: 4 },
+  title: { fontFamily: fonts.display, fontSize: 20, lineHeight: 24, color: colors.navy },
+  summary: { fontSize: 13, lineHeight: 18, color: colors.paperMuted, marginTop: 4 },
+  skeletonBlock: { backgroundColor: colors.surfaceHigh },
+  skeletonBar: { height: 12, borderRadius: 6, backgroundColor: colors.surfaceHigh },
 });
