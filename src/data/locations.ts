@@ -16,7 +16,6 @@ export type Branch = {
   uberEatsUrl?: string;
 };
 
-
 const daily = (open: string, close: string): Hours =>
   Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((d) => [d, [open, close]]));
 
@@ -37,7 +36,7 @@ export const BRANCHES: Branch[] = [
     id: "prison-break",
     name: "Prison Break Market",
     short: "Prison Break",
-    address: "Cnr. Main & 10 MacMillan Rd, Kyalami, 2191",
+    address: "10 MacMillan Rd, Glenferness, Johannesburg",
     hoursLabel: "Thu – Sun · 10:00 – 19:00",
     hours: { 0: ["10:00", "19:00"], 1: null, 2: null, 3: null, 4: ["10:00", "19:00"], 5: ["10:00", "19:00"], 6: ["10:00", "19:00"] },
     phone: "073 529 3187",

@@ -1,59 +1,75 @@
-import { Platform, type TextStyle, type ViewStyle } from "react-native";
+import type { TextStyle, ViewStyle } from "react-native";
 
-/** Palette sampled from the splash video: parchment, Aegean blue and sea-foam sky. */
+/** "Aegean night": deep navy pages, the cobalt of an evil-eye bead for buttons and a lighter blue for links and icons. */
 export const colors = {
-  cream: "#F3EDE1",
-  parchment: "#FBF8F2",
-  sand: "#E9E0CE",
-  ink: "#1D2A57",
-  inkSoft: "#4A5478",
-  muted: "#8A8FA6",
-  aegean: "#40579B",
-  aegeanDeep: "#2D3F7A",
+  background: "#101A38",
+  /** Cards, fields and chips that sit on the page. */
+  surface: "#1A2652",
+  /** Icon tiles and pressed rows sitting on a card. */
+  surfaceHigh: "#24316A",
+  /** The unfilled part of progress bars and switches. */
+  track: "#2D3A6A",
+  /** Text, from strongest to quietest. */
+  ink: "#F4F6FC",
+  inkSoft: "#C9D0E6",
+  muted: "#97A1C3",
+  /** Buttons, the selected tab and other filled shapes, with white on top. */
+  aegean: "#2E6FDB",
+  /** Links, prices and icons: the blue that reads on the dark background. */
+  accent: "#8EC1F2",
+  /** Brand colours that never change with the theme: the evil eye's pupil, the QR code, the logo. */
+  navy: "#1D2A57",
+  logo: "#40579B",
   sky: "#90C0E0",
-  skySoft: "#DCEAF4",
+  /** Tinted backgrounds for pills and icon circles. */
+  skySoft: "rgba(142, 193, 242, 0.14)",
+  /** The splash's paper: a light surface for vouchers and news cards, with navy text on top. */
+  paper: "#F2ECE0",
+  paperMuted: "#5C668A",
   gold: "#C5A059",
-  goldSoft: "#F3E6C8",
-  olive: "#6E8B4E",
+  goldSoft: "rgba(197, 160, 89, 0.16)",
+  olive: "#7A9A56",
   terracotta: "#D46B45",
-  danger: "#C4493D",
+  danger: "#E86A5D",
+  uberEats: "#06C167",
   white: "#FFFFFF",
-  line: "rgba(64, 87, 155, 0.16)",
-  scrim: "rgba(18, 26, 56, 0.45)",
+  line: "rgba(255, 255, 255, 0.1)",
+  scrim: "rgba(4, 8, 20, 0.6)",
 } as const;
 
 export const fonts = {
   /** GFS Didot — loaded in the root layout. */
   display: "GFSDidot",
-  body: Platform.select({ ios: "System", default: undefined }),
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
-export const radius = { sm: 10, md: 16, lg: 24, xl: 32, pill: 999 } as const;
+/** `md` for cards and buttons, `lg` for hero photos and the loyalty card. */
+export const radius = { md: 16, lg: 22, xl: 28, pill: 999 } as const;
 
+/**
+ * Didot for page and dish titles only; everything else is the system font in three weights
+ * (400 text, 500 quiet labels, 600 emphasis), so hierarchy comes from size rather than boldness.
+ */
 export const type = {
-  hero: { fontFamily: fonts.display, fontSize: 38, lineHeight: 44, color: colors.ink },
-  title: { fontFamily: fonts.display, fontSize: 30, lineHeight: 36, color: colors.ink },
-  heading: { fontFamily: fonts.display, fontSize: 22, lineHeight: 28, color: colors.ink },
+  hero: { fontFamily: fonts.display, fontSize: 34, lineHeight: 40, color: colors.ink },
+  title: { fontFamily: fonts.display, fontSize: 28, lineHeight: 34, color: colors.ink },
+  heading: { fontSize: 20, lineHeight: 26, fontWeight: "600", letterSpacing: -0.3, color: colors.ink },
   body: { fontSize: 15, lineHeight: 22, color: colors.inkSoft },
-  label: { fontSize: 13, fontWeight: "600", color: colors.ink },
-  caption: { fontSize: 12, lineHeight: 16, color: colors.muted },
-  overline: { fontSize: 11, fontWeight: "700", letterSpacing: 1.6, color: colors.aegean, textTransform: "uppercase" },
+  label: { fontSize: 16, lineHeight: 21, fontWeight: "600", color: colors.ink },
+  caption: { fontSize: 13, lineHeight: 18, color: colors.muted },
+  /** A quiet label above a group of settings or a value. */
+  overline: { fontSize: 13, fontWeight: "500", color: colors.muted },
+  /** Small capitals on cards and tickets ("WELCOME GIFT"). */
+  eyebrow: { fontSize: 11, fontWeight: "600", letterSpacing: 1.4, textTransform: "uppercase", color: colors.muted },
 } satisfies Record<string, TextStyle>;
 
 export const shadow = {
-  soft: {
-    shadowColor: colors.ink,
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 3,
-  },
+  /** Elements floating above content (tab bar, map cards, pop-ups). */
   lifted: {
-    shadowColor: colors.ink,
-    shadowOpacity: 0.18,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 12 },
-    elevation: 8,
+    shadowColor: "#000",
+    shadowOpacity: 0.35,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 5,
   },
 } satisfies Record<string, ViewStyle>;

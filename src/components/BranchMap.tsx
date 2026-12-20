@@ -55,7 +55,7 @@ export function BranchMap({ branches, active, onSelect, padding }: BranchMapProp
 
 const styles = StyleSheet.create({
   pin: { alignItems: "center" },
-  pinHead: { padding: 4, borderRadius: 24, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.white, ...shadow.soft },
+  pinHead: { padding: 4, borderRadius: 24, backgroundColor: colors.white, borderWidth: 2, borderColor: colors.white, ...shadow.lifted },
   pinHeadActive: { borderColor: colors.aegean, transform: [{ scale: 1.15 }] },
   pinTail: {
     width: 0,

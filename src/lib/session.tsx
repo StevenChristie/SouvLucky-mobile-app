@@ -1,14 +1,16 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import type { Session as AuthSession } from "@supabase/supabase-js";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { AppState } from "react-native";
 
-import { registerForPushNotifications } from "./push";
+import { registerForPushNotifications, unregisterPushNotifications } from "./push";
 import { supabase } from "./supabase";
+import { resetTerms } from "./terms";
 
 export const STAMPS_PER_CARD = 10;
 
-/** Day and month only — enough for the birthday reward, without storing the year. */
-export type Birthday = { day: number; month: number };
+/** Date of birth. `year` is optional for older accounts created before it was asked for. */
+export type Birthday = { day: number; month: number; year?: number | null };
 
 export type Member = {
   id: string;
@@ -19,8 +21,6 @@ export type Member = {
   /** Agreed to receive news, events and offers by email (POPIA: must be opt-in). */
   marketingOptIn: boolean;
   isStaff: boolean;
-  /** Profile photo — kept on this device only. */
-  avatar: string | null;
 };
 
 export type Reward = {
@@ -31,7 +31,20 @@ export type Reward = {
   expiresAt: string | null;
 };
 
-export type SignUpDetails = { name: string; birthday: Birthday | null; marketingOptIn: boolean };
+/** What each kind of reward is called on cards and lists. */
+export const REWARD_LABEL: Record<Reward["kind"], string> = { welcome: "Welcome gift", birthday: "Birthday treat", card: "Card complete" };
+
+/** Made-up loyalty card data for testing the rewards screens in development (see DevRewardsPanel). */
+export type CardPreview = { stamps: number; cardsCompleted: number; rewards: Reward[] };
+
+export type SignUpDetails = {
+  name: string;
+  birthday: Birthday | null;
+  marketingOptIn: boolean;
+  /** Which Terms of Use they agreed to, and when — kept with the account as a consent record. */
+  termsVersion: string;
+  termsAcceptedAt: string | null;
+};
 
 type ProfileRow = {
   id: string;
@@ -40,15 +53,22 @@ type ProfileRow = {
   member_code: string;
   birthday_day: number | null;
   birthday_month: number | null;
+  birthday_year: number | null;
   marketing_opt_in: boolean;
   is_staff: boolean;
   stamps: number;
   cards_completed: number;
+  created_at: string;
 };
 
-type Local = { favourites: string[]; avatars: Record<string, string> };
+/** `welcomed`: members who have already seen the welcome celebration on this device. */
+type Local = { favourites: string[]; welcomed?: Record<string, boolean> };
 const LOCAL_KEY = "@souvlucky/local/v1";
 const NO_REWARDS: Reward[] = [];
+
+/** The member's card as last loaded, kept on the phone so the app still opens signed in when offline. */
+type SavedAccount = { profile: ProfileRow; rewards: Reward[] };
+const ACCOUNT_KEY = "@souvlucky/account/v1";
 
 type Session = {
   /** The saved login and profile have been checked — safe to decide which screen to show. */
@@ -58,19 +78,30 @@ type Session = {
   cardsCompleted: number;
   /** Rewards that can still be redeemed. */
   rewards: Reward[];
+  /** While set, `stamps`, `cardsCompleted` and `rewards` show this test data instead of the account's. */
+  preview: CardPreview | null;
+  setPreview: (preview: CardPreview | null) => void;
   favourites: string[];
-  /** True for the rest of the app session right after joining — drives the welcome celebration. */
+  /** A new member signing in for the first time on this device — drives the welcome celebration. */
   justJoined: boolean;
-  /** Emails a 6-digit login code. Pass `signUp` details to create an account. */
-  requestCode: (email: string, signUp?: SignUpDetails) => Promise<void>;
-  verifyCode: (email: string, code: string) => Promise<void>;
+  /** Creates an account. Resolves `needsConfirmation: true` when they must confirm their email first. */
+  signUp: (email: string, password: string, details: SignUpDetails) => Promise<{ needsConfirmation: boolean }>;
+  signIn: (email: string, password: string) => Promise<void>;
+  /** Sends the "confirm your email" message again. */
+  resendConfirmation: (email: string) => Promise<void>;
+  /** Confirms a new account with the code from the email, which signs them in. */
+  confirmEmail: (email: string, code: string) => Promise<void>;
+  /** Emails a code for setting a new password. */
+  sendPasswordReset: (email: string) => Promise<void>;
+  /** Signs in with the emailed code and saves the new password. `saved: false` if they're signed in but the password wasn't saved. */
+  resetPassword: (email: string, code: string, password: string) => Promise<{ saved: boolean }>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   updateProfile: (patch: { name?: string; birthday?: Birthday | null; marketingOptIn?: boolean }) => Promise<void>;
-  setAvatar: (uri: string | null) => void;
+  /** Reloads the card and rewards, for pull-to-refresh. */
+  refresh: () => Promise<void>;
   toggleFavourite: (itemId: string) => void;
   dismissJustJoined: () => void;
-  refresh: () => Promise<void>;
 };
 
 const SessionContext = createContext<Session | null>(null);
@@ -79,17 +110,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [auth, setAuth] = useState<AuthSession | null>(null);
   const [profile, setProfile] = useState<ProfileRow | null>(null);
   const [rewards, setRewards] = useState<Reward[]>([]);
-  const [local, setLocal] = useState<Local>({ favourites: [], avatars: {} });
+  const [local, setLocal] = useState<Local>({ favourites: [] });
+  const [localReady, setLocalReady] = useState(false);
   const [hydrated, setHydrated] = useState(false);
-  const [justJoined, setJustJoined] = useState(false);
-  const joining = useRef(false);
+  const [isNewMember, setIsNewMember] = useState(false);
+  const [preview, setPreview] = useState<CardPreview | null>(null);
   const userId = auth?.user.id ?? null;
 
   // ── Local (device-only) data ──
   useEffect(() => {
     AsyncStorage.getItem(LOCAL_KEY)
-      .then((raw) => raw && setLocal({ favourites: [], avatars: {}, ...JSON.parse(raw) }))
-      .catch(() => {});
+      .then((raw) => raw && setLocal({ favourites: [], ...JSON.parse(raw) }))
+      .catch(() => {})
+      .finally(() => setLocalReady(true));
   }, []);
   const saveLocal = useCallback((fn: (l: Local) => Local) => {
     setLocal((prev) => {
@@ -100,129 +133,193 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // ── Loading the member's data ──
-  const load = useCallback(async (uid: string) => {
-    const [p, r] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", uid).single<ProfileRow>(),
-      supabase
-        .from("rewards")
-        .select("id, kind, title, details, expires_at")
-        .eq("user_id", uid)
-        .is("redeemed_at", null)
-        .order("created_at"),
-    ]);
-    if (p.error) throw p.error;
-    setProfile(p.data);
+  const applyProfile = useCallback((row: ProfileRow) => {
+    setProfile(row);
+    setIsNewMember(Date.now() - Date.parse(row.created_at) < 7 * 24 * 60 * 60 * 1000);
+  }, []);
+
+  const loadRewards = useCallback(async (uid: string) => {
+    const { data, error } = await supabase
+      .from("rewards")
+      .select("id, kind, title, details, expires_at")
+      .eq("user_id", uid)
+      .is("redeemed_at", null)
+      .order("created_at");
+    // Offline or failed: keep what's showing.
+    if (error) return;
     const now = Date.now();
     setRewards(
-      (r.data ?? [])
+      (data ?? [])
         .filter((x) => !x.expires_at || Date.parse(x.expires_at) > now)
         .map((x) => ({ id: x.id, kind: x.kind, title: x.title, details: x.details, expiresAt: x.expires_at })),
     );
   }, []);
 
+  const load = useCallback(
+    async (uid: string) => {
+      const [p] = await Promise.all([supabase.from("profiles").select("*").eq("id", uid).maybeSingle<ProfileRow>(), loadRewards(uid)]);
+      if (p.error) throw p.error;
+      if (!p.data) {
+        // The account was deleted (say from another phone): sign out instead of leaving them stuck.
+        AsyncStorage.removeItem(ACCOUNT_KEY).catch(() => {});
+        await supabase.auth.signOut();
+        throw new Error("We couldn't find your SouvLucky account. Join again, or contact us if you think this is a mistake.");
+      }
+      applyProfile(p.data);
+    },
+    [applyProfile, loadRewards],
+  );
+
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setAuth(data.session);
-      if (!data.session) setHydrated(true);
-    });
+    supabase.auth
+      .getSession()
+      .then(({ data }) => {
+        setAuth(data.session);
+        if (!data.session) setHydrated(true);
+      })
+      // Treat an unreadable saved login as signed out, so the splash screen never waits forever.
+      .catch(() => setHydrated(true));
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => setAuth(session));
     return () => sub.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
     if (!userId) return;
-    // Fetches from Supabase; state is only set once the request resolves.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    load(userId)
-      .catch((e) => console.warn("Could not load your SouvLucky account", e))
-      .finally(() => setHydrated(true));
+    let alive = true;
+    const reload = () => load(userId).catch((e) => console.warn("Could not load your SouvLucky account", e));
+    // The copy saved on this phone shows straight away (and is all there is when offline); the live data replaces it.
+    AsyncStorage.getItem(ACCOUNT_KEY)
+      .then((raw) => (raw ? (JSON.parse(raw) as SavedAccount) : null))
+      .catch(() => null)
+      .then((saved) => {
+        if (!alive) return;
+        if (saved?.profile.id === userId) {
+          applyProfile(saved.profile);
+          setRewards(saved.rewards);
+          setHydrated(true);
+        }
+        reload().finally(() => setHydrated(true));
+      });
 
-    // Live updates: staff stamping the card or redeeming a reward shows up instantly.
+    // Live updates: staff stamping the card or redeeming a reward shows up instantly. A profile change
+    // carries the whole new row, so it's applied as is; reward changes reload just the rewards.
     const channel = supabase
       .channel(`member-${userId}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "profiles", filter: `id=eq.${userId}` }, () => load(userId))
-      .on("postgres_changes", { event: "*", schema: "public", table: "rewards", filter: `user_id=eq.${userId}` }, () => load(userId))
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "profiles", filter: `id=eq.${userId}` }, (change) =>
+        applyProfile(change.new as ProfileRow),
+      )
+      .on("postgres_changes", { event: "*", schema: "public", table: "rewards", filter: `user_id=eq.${userId}` }, () => loadRewards(userId))
       .subscribe();
+
+    // Live updates pause while the app is in the background, so catch up when it comes back —
+    // e.g. after tapping the birthday notification.
+    const appState = AppState.addEventListener("change", (state) => state === "active" && reload());
 
     registerForPushNotifications(userId).catch((e) => console.warn("Push notifications unavailable", e));
 
     return () => {
+      alive = false;
       supabase.removeChannel(channel);
+      appState.remove();
     };
-  }, [userId, load]);
+  }, [userId, load, applyProfile, loadRewards]);
+
+  useEffect(() => {
+    if (!profile || profile.id !== userId) return;
+    const saved: SavedAccount = { profile, rewards };
+    AsyncStorage.setItem(ACCOUNT_KEY, JSON.stringify(saved)).catch(() => {});
+  }, [profile, rewards, userId]);
 
   // ── Actions ──
   const actions = useMemo(
     () => ({
-      requestCode: async (email: string, signUp?: SignUpDetails) => {
-        joining.current = !!signUp;
-        const { error } = await supabase.auth.signInWithOtp({
+      signUp: async (email: string, password: string, details: SignUpDetails) => {
+        const { data, error } = await supabase.auth.signUp({
           email: email.trim().toLowerCase(),
-          options: signUp
-            ? {
-                shouldCreateUser: true,
-                data: {
-                  name: signUp.name.trim(),
-                  birthday_day: signUp.birthday?.day ?? null,
-                  birthday_month: signUp.birthday?.month ?? null,
-                  marketing_opt_in: signUp.marketingOptIn,
-                },
-              }
-            : { shouldCreateUser: false },
+          password,
+          options: {
+            data: {
+              name: details.name.trim(),
+              birthday_day: details.birthday?.day ?? null,
+              birthday_month: details.birthday?.month ?? null,
+              birthday_year: details.birthday?.year ?? null,
+              marketing_opt_in: details.marketingOptIn,
+              terms_version: details.termsVersion,
+              terms_accepted_at: details.termsAcceptedAt,
+            },
+          },
         });
-        if (error) {
-          if (!signUp && /signups? not allowed|not found/i.test(error.message)) {
-            throw new Error("There's no account with that email yet — tap “Join the family” to create one.");
-          }
-          throw error;
-        }
-      },
-      verifyCode: async (email: string, code: string) => {
-        const { data, error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: "email" });
         if (error) throw error;
-        // A brand-new account was created a moment ago — celebrate it.
-        const created = data.user?.created_at ? Date.parse(data.user.created_at) : 0;
-        if (joining.current && Date.now() - created < 15 * 60 * 1000) setJustJoined(true);
+        // Supabase returns an existing address as a user with no identities instead of an error.
+        if (data.user && data.user.identities?.length === 0) {
+          throw new Error("There's already an account with that email. Tap “Sign in” instead.");
+        }
+        resetTerms();
+        // With “Confirm email” on, there is no session until they click the link in their email.
+        return { needsConfirmation: !data.session };
+      },
+      resendConfirmation: async (email: string) => {
+        const { error } = await supabase.auth.resend({ type: "signup", email: email.trim().toLowerCase() });
+        if (error) throw error;
+      },
+      confirmEmail: async (email: string, code: string) => {
+        const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: "signup" });
+        if (error) throw error;
+      },
+      sendPasswordReset: async (email: string) => {
+        const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase());
+        if (error) throw error;
+      },
+      resetPassword: async (email: string, code: string, password: string) => {
+        const { error } = await supabase.auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.trim(), type: "recovery" });
+        if (error) throw error;
+        // The code has signed them in; from here a failure can't be shown on the reset screen, so it's reported instead of thrown.
+        const { error: saveError } = await supabase.auth.updateUser({ password });
+        if (saveError) console.warn("Could not save the new password", saveError);
+        return { saved: !saveError };
+      },
+      signIn: async (email: string, password: string) => {
+        const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim().toLowerCase(), password });
+        if (error) throw error;
+        // Load here rather than waiting for the user id to change: signing back in to the same
+        // account (say its data failed to load offline) doesn't change it.
+        await load(data.user.id);
       },
       signOut: async () => {
+        // While still signed in, so this phone stops getting the member's notifications.
+        await unregisterPushNotifications().catch((e) => console.warn("Could not unregister push notifications", e));
         await supabase.auth.signOut();
+        AsyncStorage.removeItem(ACCOUNT_KEY).catch(() => {});
+        setPreview(null);
       },
       deleteAccount: async () => {
         const { error } = await supabase.rpc("delete_my_account");
         if (error) throw error;
+        AsyncStorage.removeItem(ACCOUNT_KEY).catch(() => {});
         await supabase.auth.signOut();
       },
       updateProfile: async (patch: { name?: string; birthday?: Birthday | null; marketingOptIn?: boolean }) => {
-        const { data } = await supabase.auth.getUser();
-        if (!data.user) return;
+        if (!userId) return;
         const row: Record<string, unknown> = {};
         if (patch.name !== undefined) row.name = patch.name.trim();
         if (patch.birthday !== undefined) {
           row.birthday_day = patch.birthday?.day ?? null;
           row.birthday_month = patch.birthday?.month ?? null;
+          row.birthday_year = patch.birthday?.year ?? null;
         }
         if (patch.marketingOptIn !== undefined) row.marketing_opt_in = patch.marketingOptIn;
-        const { error } = await supabase.from("profiles").update(row).eq("id", data.user.id);
+        // One request: the update returns the saved row, so nothing needs fetching again.
+        const { data, error } = await supabase.from("profiles").update(row).eq("id", userId).select().single<ProfileRow>();
         if (error) throw error;
-        await load(data.user.id);
+        applyProfile(data);
       },
-      dismissJustJoined: () => setJustJoined(false),
     }),
-    [load],
+    [load, applyProfile, userId],
   );
 
-  const setAvatar = useCallback(
-    (uri: string | null) => {
-      if (!userId) return;
-      saveLocal((l) => {
-        const avatars = { ...l.avatars };
-        if (uri) avatars[userId] = uri;
-        else delete avatars[userId];
-        return { ...l, avatars };
-      });
-    },
-    [userId, saveLocal],
-  );
+  const refresh = useCallback(async () => {
+    if (userId) await load(userId);
+  }, [userId, load]);
 
   const toggleFavourite = useCallback(
     (id: string) =>
@@ -230,13 +327,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     [saveLocal],
   );
 
-  const refresh = useCallback(async () => {
-    if (userId) await load(userId);
-  }, [userId, load]);
-
   // Data from a previous login is ignored as soon as the user signs out or switches account.
   const current = profile && profile.id === userId ? profile : null;
   const currentRewards = current ? rewards : NO_REWARDS;
+
+  // Celebrate once per device for members who joined in the last week (they may have joined, then
+  // confirmed their email and signed in later).
+  const justJoined = !!current && isNewMember && !local.welcomed?.[current.id];
+  const dismissJustJoined = useCallback(() => {
+    if (!userId) return;
+    saveLocal((l) => ({ ...l, welcomed: { ...l.welcomed, [userId]: true } }));
+  }, [userId, saveLocal]);
 
   const member = useMemo<Member | null>(
     () =>
@@ -245,29 +346,33 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         name: current.name,
         email: current.email,
         memberCode: current.member_code,
-        birthday: current.birthday_day && current.birthday_month ? { day: current.birthday_day, month: current.birthday_month } : null,
+        birthday:
+          current.birthday_day && current.birthday_month
+            ? { day: current.birthday_day, month: current.birthday_month, year: current.birthday_year }
+            : null,
         marketingOptIn: current.marketing_opt_in,
         isStaff: current.is_staff,
-        avatar: local.avatars[current.id] ?? null,
       },
-    [current, local.avatars],
+    [current],
   );
 
   const value = useMemo<Session>(
     () => ({
-      hydrated,
+      hydrated: hydrated && localReady,
       member,
-      stamps: current?.stamps ?? 0,
-      cardsCompleted: current?.cards_completed ?? 0,
-      rewards: currentRewards,
+      stamps: preview?.stamps ?? current?.stamps ?? 0,
+      cardsCompleted: preview?.cardsCompleted ?? current?.cards_completed ?? 0,
+      rewards: preview?.rewards ?? currentRewards,
+      preview,
+      setPreview,
       favourites: local.favourites,
       justJoined,
+      dismissJustJoined,
       ...actions,
-      setAvatar,
       toggleFavourite,
       refresh,
     }),
-    [hydrated, member, current, currentRewards, local.favourites, justJoined, actions, setAvatar, toggleFavourite, refresh],
+    [hydrated, localReady, member, current, currentRewards, preview, local.favourites, justJoined, dismissJustJoined, actions, toggleFavourite, refresh],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

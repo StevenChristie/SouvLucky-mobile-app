@@ -1,35 +1,54 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Linking, StyleSheet, Text, View } from "react-native";
+import { Image } from "expo-image";
+import { Linking, StyleSheet, Text, View, type StyleProp, type ViewStyle } from "react-native";
 
 import { PressableScale } from "@/components/ui/PressableScale";
 import { BRANCHES, type Branch } from "@/data/locations";
-import { colors, radius, shadow, space, type } from "@/theme";
+import { colors, radius, space, type } from "@/theme";
+
+/** Uber's logo for dark backgrounds: white "Uber", green "Eats". */
+const UBER_EATS_LOGO = require("@assets/images/brand/uber-eats.png");
+const LOGO_ASPECT = 1056 / 174;
 
 /** Opens the branch's Uber Eats store — in the Uber Eats app if installed, otherwise the website. */
-export const openUberEats = (branch: Branch) => branch.uberEatsUrl && Linking.openURL(branch.uberEatsUrl);
+const openUberEats = (branch: Branch) => branch.uberEatsUrl && Linking.openURL(branch.uberEatsUrl);
 
-/** "Order on Uber Eats" card with a button per branch that delivers. */
+function UberEatsLogo({ height }: { height: number }) {
+  return <Image source={UBER_EATS_LOGO} style={{ height, width: height * LOGO_ASPECT }} contentFit="contain" accessibilityLabel="Uber Eats" />;
+}
+
+/** Green-outlined button to the branch on Uber Eats: "Order on [logo]", or `label` where the logo is already nearby. */
+export function UberEatsButton({ branch, label, style }: { branch: Branch; label?: string; style?: StyleProp<ViewStyle> }) {
+  return (
+    <PressableScale style={[styles.button, style]} onPress={() => openUberEats(branch)} accessibilityLabel={`Order from ${branch.name} on Uber Eats`}>
+      {label ? (
+        <Text style={styles.buttonText}>{label}</Text>
+      ) : (
+        <>
+          <Text style={styles.buttonText}>Order on</Text>
+          <UberEatsLogo height={15} />
+        </>
+      )}
+      <Ionicons name="open-outline" size={14} color={colors.uberEats} />
+    </PressableScale>
+  );
+}
+
+/** "Craving SouvLucky at home?" card with an Uber Eats button per branch that delivers. */
 export function OrderOnline() {
   const branches = BRANCHES.filter((b) => b.uberEatsUrl);
   if (branches.length === 0) return null;
 
   return (
-    <View style={[styles.card, shadow.soft]}>
-      <View style={styles.header}>
-        <View style={styles.icon}>
-          <Ionicons name="bicycle" size={22} color={colors.white} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Text style={type.label}>Craving SouvLucky at home?</Text>
-          <Text style={[type.caption, { marginTop: 2 }]}>Order delivery on Uber Eats</Text>
-        </View>
+    <View style={styles.card}>
+      <UberEatsLogo height={20} />
+      <View>
+        <Text style={type.label}>Craving SouvLucky at home?</Text>
+        <Text style={[type.caption, { marginTop: 2 }]}>Get it delivered from your nearest branch.</Text>
       </View>
       <View style={styles.buttons}>
         {branches.map((b) => (
-          <PressableScale key={b.id} style={styles.button} onPress={() => openUberEats(b)} accessibilityLabel={`Order from ${b.name} on Uber Eats`}>
-            <Text style={styles.buttonText}>{b.short}</Text>
-            <Ionicons name="open-outline" size={14} color={colors.aegean} />
-          </PressableScale>
+          <UberEatsButton key={b.id} branch={b} label={b.short} style={{ flex: 1 }} />
         ))}
       </View>
     </View>
@@ -37,20 +56,18 @@ export function OrderOnline() {
 }
 
 const styles = StyleSheet.create({
-  card: { backgroundColor: colors.parchment, borderRadius: radius.md, padding: space.lg, gap: space.md },
-  header: { flexDirection: "row", alignItems: "center", gap: space.md },
-  icon: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.olive, alignItems: "center", justifyContent: "center" },
+  card: { backgroundColor: colors.surface, borderRadius: radius.md, padding: space.lg, gap: space.md },
   buttons: { flexDirection: "row", gap: space.sm },
   button: {
-    flex: 1,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
-    height: 42,
-    borderRadius: radius.pill,
+    gap: 8,
+    height: 52,
+    paddingHorizontal: space.lg,
+    borderRadius: radius.md,
     borderWidth: 1.5,
-    borderColor: colors.aegean,
+    borderColor: colors.uberEats,
   },
-  buttonText: { fontWeight: "700", color: colors.aegean, fontSize: 14 },
+  buttonText: { fontWeight: "600", color: colors.ink, fontSize: 15 },
 });

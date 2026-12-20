@@ -12,13 +12,16 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
+/** This phone's push token, once saved against the signed-in member. */
+let savedToken: string | null = null;
+
 /**
  * Asks for permission and saves this phone's Expo push token against the member, so the backend
- * can notify them (birthdays, new events). Does nothing where push isn't available: web, simulators,
- * Expo Go, or before the project is linked to EAS (`npx eas init`).
+ * can notify them (birthdays, new events). Does nothing where push isn't available: simulators,
+ * Expo Go, or before the project is linked to EAS (`npx eas init`). Web uses `push.web.ts`.
  */
 export async function registerForPushNotifications(userId: string) {
-  if (Platform.OS === "web" || !Device.isDevice) return;
+  if (!Device.isDevice) return;
   if (Constants.executionEnvironment === ExecutionEnvironment.StoreClient) return; // Expo Go
   const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
   if (!projectId) return;
@@ -37,9 +40,19 @@ export async function registerForPushNotifications(userId: string) {
   if (status !== "granted") return;
 
   const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
-  await supabase
+  const { error } = await supabase
     .from("push_tokens")
     .upsert({ token, user_id: userId, platform: Platform.OS, updated_at: new Date().toISOString() });
+  if (error) throw error;
+  savedToken = token;
+}
+
+/** Stops this phone receiving the member's notifications. Call before signing out. */
+export async function unregisterPushNotifications() {
+  if (!savedToken) return;
+  const { error } = await supabase.from("push_tokens").delete().eq("token", savedToken);
+  if (error) throw error;
+  savedToken = null;
 }
 
 /**
